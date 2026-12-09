@@ -43,12 +43,12 @@ export interface Brand {
 }
 /** Served by the app itself (server.ts), so it shows on the sign-in page too. */
 export const LOGO_URL = '/brand/ship-guy-logo.png';
-export const DEFAULT_BRAND: Brand = { name: 'Ship Guy', color: '#243b98', logoUrl: LOGO_URL };
+export const DEFAULT_BRAND: Brand = { name: 'Ship Guy', color: '#0229a2', logoUrl: LOGO_URL };
 export const safeColor = (c: unknown) => (typeof c === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c.trim()) ? c.trim() : DEFAULT_BRAND.color);
 
 const CSS = `
 :root{
---brand:#1e3a8a;--brand-ink:#0b1640;--navy:#0b1640;--navy-2:#13225e;
+--brand:#1e3a8a;--brand-ink:#0b1640;--navy:#011c73;--navy-2:#0229a2;
 --ink:#0d1526;--ink-2:#3b4458;--muted:#6b7385;--faint:#9aa1b0;
 --line:#e4e7ee;--line-2:#eef0f5;--bg:#f5f6fa;--card:#fff;
 --radius:14px;--radius-sm:10px;
@@ -80,7 +80,7 @@ h2{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:36px 0 12px;color
 .nav a.on{color:var(--navy);background:#fff;font-weight:600}
 .user{margin-left:auto;display:flex;align-items:center;gap:12px;white-space:nowrap}
 .user .who{text-align:right;line-height:1.25}.user .who b{display:block;font-size:13px;font-weight:600;color:#fff}.user .who span{font-size:11.5px;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.08em}
-.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#4f6bff,#1e3a8a);color:#fff;display:grid;place-items:center;font-weight:650;font-size:13px;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#4f6bff,#0229a2);color:#fff;display:grid;place-items:center;font-weight:650;font-size:13px;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
 .topbar button.secondary{background:transparent;color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.22);box-shadow:none}
 .topbar button.secondary:hover{background:rgba(255,255,255,.1);color:#fff}
 /* Page */
@@ -163,7 +163,7 @@ pre{background:#fff;border:1px solid var(--line);border-radius:var(--radius);pad
 .flash a{color:inherit;text-decoration:underline}
 /* Sign-in */
 .login-wrap{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:#fff}
-.login-side{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at -10% -10%,#2b4bd6 0%,transparent 55%),radial-gradient(900px 500px at 110% 110%,#1b2f8f 0%,transparent 60%),linear-gradient(160deg,var(--navy) 0%,#101f5c 100%);color:#fff;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between}
+.login-side{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at -10% -10%,#1f4fe0 0%,transparent 55%),radial-gradient(900px 500px at 110% 110%,#1b2f8f 0%,transparent 60%),linear-gradient(160deg,#0229a2 0%,#011a68 100%);color:#fff;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between}
 .login-side::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent)}
 .login-side>*{position:relative;z-index:1}
 .login-side img{height:64px;width:auto;align-self:flex-start;object-fit:contain;filter:brightness(0) invert(1)}
@@ -225,7 +225,7 @@ form:has(#type option:checked:not([value=venmo])) .pay-venmo,
 form:has(#type option:checked:not([value=waiting])) .pay-waiting{display:none}
 /* ===== App shell: sidebar ===== */
 body.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px;padding:22px 14px 16px;background:radial-gradient(500px 300px at 0% 0%,rgba(79,107,255,.28),transparent 60%),linear-gradient(180deg,#0b1640 0%,#0e1b52 100%);color:#fff;border-right:1px solid rgba(255,255,255,.06)}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px;padding:22px 14px 16px;background:radial-gradient(500px 300px at 0% 0%,rgba(79,107,255,.28),transparent 60%),linear-gradient(180deg,#0229a2 0%,#011c73 100%);color:#fff;border-right:1px solid rgba(255,255,255,.06)}
 .side-brand{display:flex;align-items:center;padding:4px 10px 22px}
 .side-brand img{height:42px;width:auto;filter:brightness(0) invert(1)}
 .side-nav{display:flex;flex-direction:column;gap:2px}
