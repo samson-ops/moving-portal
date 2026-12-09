@@ -1,0 +1,34 @@
+// All runtime settings come from environment variables. See .env.example.
+function env(name: string, fallback?: string): string {
+  const v = process.env[name] ?? fallback;
+  if (v === undefined) throw new Error(`Missing environment variable ${name}`);
+  return v;
+}
+
+export const config = {
+  databaseUrl: () => env('DATABASE_URL', 'postgres://localhost:5432/moving_portal'),
+  port: () => Number(env('PORT', '3000')),
+  /** 32 random bytes, base64. Encrypts the 6-digit sign-in secrets. */
+  encryptionKey: () => env('ENCRYPTION_KEY', ''),
+  /** The previous key, only while changing keys. */
+  encryptionKeyOld: () => env('ENCRYPTION_KEY_OLD', ''),
+  cookieSecure: () => env('COOKIE_SECURE', 'false') === 'true',
+  /** Ask Ship Guy admins for a 6-digit code from an authenticator app at sign-in. */
+  admin2fa: () => env('ADMIN_2FA', 'false') === 'true',
+  /** Ask moving company logins for a 6-digit code too. */
+  partner2fa: () => env('PARTNER_2FA', 'false') === 'true',
+  sessionHours: () => Number(env('SESSION_HOURS', '12')),
+  businessTz: () => env('BUSINESS_TZ', 'America/New_York'),
+  companyName: () => env('COMPANY_NAME', 'Ship Guy'),
+  /** The quote widget, as embedded on shipguy.com. A partner's widget key is added to this address. */
+  widgetUrl: () => env('WIDGET_URL', 'https://widget.berocker.com'),
+  widgetApiBase: () => env('WIDGET_API_BASE', 'https://app.shipguy.com'),
+  widgetTheme: () => env('WIDGET_THEME', 'pro'),
+  /** The CRM's MCP address and a read-only access key, to show each partner the leads it referred. */
+  crmMcpUrl: () => env('CRM_MCP_URL', ''),
+  crmMcpKey: () => env('CRM_MCP_KEY', ''),
+  /** How long a partner's referral list is kept before it is read from the CRM again. */
+  crmCacheSeconds: () => Number(env('CRM_CACHE_SECONDS', '120')),
+  /** Ship Guy's phone number, shown to partners for help with a quote. */
+  supportPhone: () => env('SUPPORT_PHONE', ''),
+};

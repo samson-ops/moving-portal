@@ -1,0 +1,166 @@
+// The portal through HTTP: admin sets up a moving company and its login; the partner quotes on its own
+// widget key and sees only its own referrals; turning a company off signs its staff out.
+import type { Server } from 'node:http';
+import { AddressInfo } from 'node:net';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { closeDb, migrate, one, q } from '../src/db.js';
+import { setReader, toReferral } from '../src/referrals.js';
+import { createApp } from '../src/server.js';
+import { hashPassword } from '../src/web/auth.js';
+
+let server: Server;
+let base: string;
+const PW = 'correct horse battery';
+
+function browser() {
+  const agent = request.agent(base);
+  return {
+    get: (path: string) => agent.get(path),
+    post: (path: string, form: Record<string, string> = {}) => agent.post(path).set('Origin', base).type('form').send(form),
+  };
+}
+type Browser = ReturnType<typeof browser>;
+
+async function signIn(email: string, password = PW): Promise<Browser> {
+  const b = browser();
+  const r = await b.post('/login', { email, password });
+  expect(r.status).toBe(302);
+  return b;
+}
+
+const lead = (n: number, source: number, extra: Record<string, unknown> = {}) => ({
+  lead_number: n,
+  first_name: 'Pat',
+  last_name: `Customer${n}`,
+  phone: '5550001111',
+  email: 'pat@example.com',
+  origin_city: 'Miami',
+  origin_state: 'FL',
+  destination_city: 'New York',
+  destination_state: 'NY',
+  vehicles_summary: 'Honda Accord 2021',
+  vehicles_count: 1,
+  trailer_type: 'open',
+  total_price_open: 950,
+  total_price_enclosed: 1400,
+  contracted_total_price: null,
+  stage: 'quoting',
+  status: 'new',
+  created_at: `2026-12-0${n % 9 || 1}T10:00:00+00:00`,
+  carrier_fee_total: 700,
+  money_record: { margin_cents: 25000 },
+  _source: source,
+  ...extra,
+});
+
+const FAKE = [
+  lead(1, 101),
+  lead(2, 101, { stage: 'booked', status: 'dispatched', contracted_total_price: 1000 }),
+  lead(3, 101, { stage: 'closed', status: 'delivered', contracted_total_price: 900, delivered_at: '2026-12-05T00:00:00Z' }),
+  lead(4, 202, { last_name: 'OtherCompanyCustomer' }),
+];
+
+beforeAll(async () => {
+  await migrate();
+  await q('TRUNCATE audit_log, sessions, users, partners RESTART IDENTITY CASCADE');
+  await q(`INSERT INTO users (email, name, role, password_hash) VALUES ('boss@shipguy.test', 'Boss', 'admin', $1)`, [await hashPassword(PW)]);
+  setReader(async (sourceId) => FAKE.filter((l) => l._source === sourceId));
+  server = createApp().listen(0);
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  server?.close();
+  await closeDb();
+});
+
+describe('moving partner portal', () => {
+  let admin: Browser;
+  let partnerPw = '';
+
+  it('requires sign-in', async () => {
+    const b = browser();
+    expect((await b.get('/quote')).headers.location).toBe('/login');
+    expect((await b.get('/admin')).headers.location).toBe('/login');
+    expect((await b.post('/login', { email: 'boss@shipguy.test', password: 'wrong password!!' })).status).toBe(401);
+  });
+
+  it('blocks cross-site posts', async () => {
+    const r = await request(base).post('/login').set('Origin', 'https://evil.test').type('form').send({ email: 'boss@shipguy.test', password: PW });
+    expect(r.status).toBe(403);
+  });
+
+  it('lets the admin add a moving company and refuses a lead source used twice', async () => {
+    admin = await signIn('boss@shipguy.test');
+    expect((await admin.get('/admin')).status).toBe(200);
+    let r = await admin.post('/admin/partners', { name: 'Two Men Moving', contact_name: 'Jo', lead_source_id: '101', widget_key: 'abc123def456', commission_note: '$50 per delivered vehicle' });
+    expect(r.status).toBe(302);
+    r = await admin.post('/admin/partners', { name: 'Copycat Movers', lead_source_id: '101' });
+    expect(r.status).toBe(400);
+    expect(r.text).toContain('already linked to Two Men Moving');
+    r = await admin.post('/admin/partners', { name: 'Other Movers', lead_source_id: '202', widget_key: 'zzz999yyy888' });
+    expect(r.status).toBe(302);
+    r = await admin.post('/admin/partners', { name: 'Bad Key', widget_key: 'x"><script>' });
+    expect(r.status).toBe(400);
+  });
+
+  it('creates a partner login with a one-time temporary password', async () => {
+    const r = await admin.post('/admin/partners/1/users', { name: 'Jo Mover', email: 'jo@twomen.test' });
+    expect(r.status).toBe(200);
+    partnerPw = /class="secret">([a-z0-9-]{19})</.exec(r.text)![1];
+    expect(partnerPw).toBeTruthy();
+    const u = await one(`SELECT role, partner_id FROM users WHERE email = 'jo@twomen.test'`);
+    expect(u).toEqual({ role: 'partner', partner_id: 1 });
+  });
+
+  it('shows the partner the widget on its own lead source key, with a policy that allows only that frame', async () => {
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    expect((await jo.get('/')).headers.location).toBe('/quote');
+    const r = await jo.get('/quote');
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('api_key=abc123def456');
+    expect(r.text).not.toContain('zzz999yyy888');
+    expect(r.headers['content-security-policy']).toContain('frame-src https://widget.berocker.com');
+    expect(r.text).toContain('/assets/widget-resize.js');
+    expect((await jo.get('/admin')).status).toBe(403);
+    expect((await jo.get('/admin/partners/2')).status).toBe(403);
+  });
+
+  it('shows the partner only its own referrals, without contact details or our margin', async () => {
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    const r = await jo.get('/quotes');
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('Customer1');
+    expect(r.text).toContain('Customer3');
+    expect(r.text).not.toContain('OtherCompanyCustomer');
+    expect(r.text).not.toContain('5550001111');
+    expect(r.text).not.toContain('pat@example.com');
+    expect(r.text).toContain('$50 per delivered vehicle');
+    expect(r.text).toContain('$1,900'); // booked value: 1,000 + 900
+    const booked = await jo.get('/quotes?stage=booked');
+    expect(booked.text).toContain('Customer2');
+    expect(booked.text).not.toContain('Customer1<');
+  });
+
+  it('keeps only partner-safe fields from a CRM lead', () => {
+    const r = toReferral(lead(9, 101, { trailer_type: 'enclosed' })) as unknown as Record<string, unknown>;
+    expect(r.price).toBe(1400);
+    for (const k of ['phone', 'email', 'carrier_fee_total', 'money_record']) expect(r).not.toHaveProperty(k);
+  });
+
+  it('signs a moving company\'s staff out when the company is turned off', async () => {
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    expect((await admin.post('/admin/partners/1/active', { active: 'false' })).status).toBe(302);
+    expect((await jo.get('/quote')).headers.location).toBe('/login');
+    expect((await browser().post('/login', { email: 'jo@twomen.test', password: partnerPw })).status).toBe(401);
+    await admin.post('/admin/partners/1/active', { active: 'true' });
+    await signIn('jo@twomen.test', partnerPw);
+  });
+
+  it('records changes in the audit log', async () => {
+    const rows = await q(`SELECT action FROM audit_log ORDER BY id`);
+    const actions = rows.map((r) => r.action);
+    expect(actions).toEqual(expect.arrayContaining(['partner.created', 'user.created', 'partner.deactivated', 'login']));
+  });
+});

@@ -1,0 +1,51 @@
+# Render Blueprint: the web service and one Postgres database.
+# In Render: New > Blueprint > pick this repo, then fill in ENCRYPTION_KEY, CRM_MCP_URL and CRM_MCP_KEY when it asks.
+services:
+  - type: web
+    name: moving-portal
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm run migrate && npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: moving-portal-db
+          property: connectionString
+      - key: NODE_VERSION
+        value: "22"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: BUSINESS_TZ
+        value: America/New_York
+      - key: COMPANY_NAME
+        value: Ship Guy
+      # 6-digit authenticator codes at sign-in. Set to "true" to turn on.
+      - key: ADMIN_2FA
+        value: "true"
+      - key: PARTNER_2FA
+        value: "false"
+      # Make it with `npm run new-key` (or: openssl rand -base64 32) and keep a copy in your password manager.
+      - key: ENCRYPTION_KEY
+        sync: false
+      # The quote widget, as on shipguy.com. Each moving company's widget key is entered on its page in the portal.
+      - key: WIDGET_URL
+        value: https://widget.berocker.com
+      - key: WIDGET_API_BASE
+        value: https://app.shipguy.com
+      # Shows each moving company the leads it referred. In the CRM: Settings > Team and security > MCP >
+      # new key with no powers (read-only), scoped to "leads & conversations". Paste its MCP address and key.
+      - key: CRM_MCP_URL
+        sync: false
+      - key: CRM_MCP_KEY
+        sync: false
+      # Shown to moving companies on the quote page.
+      - key: SUPPORT_PHONE
+        sync: false
+
+databases:
+  - name: moving-portal-db
+    plan: basic-256mb
+    databaseName: moving_portal
+    ipAllowList: [] # only the web service can reach the database
