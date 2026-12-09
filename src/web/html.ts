@@ -1,5 +1,6 @@
 // Tiny server-side HTML helper (same approach as the Lead Router and the AP portal). Every ${value} is escaped unless wrapped in raw().
 import { icon, NAV_ICON } from './icons.js';
+import { CARRIER } from './art.js';
 
 export class Raw {
   constructor(public s: string) {}
@@ -85,6 +86,7 @@ h2{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:36px 0 12px;color
 .topbar button.secondary:hover{background:rgba(255,255,255,.1);color:#fff}
 /* Page */
 main{max-width:1280px;margin:0 auto;padding:40px 32px 64px}
+body.app{background:radial-gradient(900px 400px at 70% -10%,rgba(61,107,255,.08),transparent 70%),var(--bg)}
 footer{max-width:1280px;margin:0 auto;padding:0 32px 40px;color:var(--faint);font-size:12.5px}
 /* Stat cards */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:12px}
@@ -121,11 +123,18 @@ td.num{font-weight:600}
 .st-quoting{background:var(--warn-bg);color:var(--warn)}.st-booked,.st-shipping{background:var(--info-bg);color:var(--info)}
 .st-closed{background:var(--ok-bg);color:var(--ok)}.st-lost{background:var(--none-bg);color:var(--none)}
 /* Quote widget */
-.quote-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:16px}
 iframe.quote-widget{display:block;width:100%;height:760px;border:0;border-radius:var(--radius-sm)}
-ol.steps{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-ol.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);font-size:13.5px;color:var(--muted)}
-ol.steps li span{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:700;font-size:13px}
+ol.steps{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
+ol.steps li{position:relative;display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);font-size:13.5px;color:var(--muted);transition:transform .15s,box-shadow .15s}
+ol.steps li:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+ol.steps li:not(:last-child)::after{content:"";position:absolute;right:-17px;top:50%;width:18px;border-top:2px dashed #b9c7f5}
+ol.steps li span{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#3d6bff,#0229a2);color:#fff;font-weight:700;font-size:15px;box-shadow:0 8px 16px -8px rgba(2,41,162,.7)}
+.trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 18px;padding:12px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.trust span{display:inline-flex;align-items:center;gap:8px}.trust .ico{color:#0a7a45}
+.quote-wrap{position:relative;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#3d6bff,#0229a2 60%,#00b4ff) border-box;border:2px solid transparent;border-radius:20px;box-shadow:0 30px 60px -30px rgba(2,41,162,.45);padding:10px;margin-bottom:16px}
+.quote-wrap .qw-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px 14px;border-bottom:1px solid var(--line-2);margin-bottom:8px}
+.quote-wrap .qw-head b{font-size:15px}.quote-wrap .qw-head .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#0a7a45;background:#e3f6ec;border-radius:999px;padding:3px 10px}
+.quote-wrap .qw-head .live::before{content:"";width:7px;height:7px;border-radius:50%;background:#12b76a;box-shadow:0 0 0 3px rgba(18,183,106,.2)}
 ol.steps li b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:2px}
 @media (max-width:860px){ol.steps{grid-template-columns:1fr}}
 .signup .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
@@ -178,6 +187,10 @@ pre{background:#fff;border:1px solid var(--line);border-radius:var(--radius);pad
 .login-side li{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.85);font-size:14px}
 .login-side li::before{content:"";width:18px;height:18px;border-radius:50%;flex:none;background:rgba(255,255,255,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2 4.1 7.2 8 3' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center}
 .login-side small{color:rgba(255,255,255,.45);font-size:12px}
+.login-side .art{color:#fff;opacity:.9;max-width:440px;margin-top:36px}.login-side .art svg{width:100%;height:auto;display:block}
+.login-side .badge{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cfe0ff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;margin-bottom:18px}
+.login h1{font-size:30px;letter-spacing:-.025em}
+.login-main{background:radial-gradient(600px 300px at 100% 0%,rgba(61,107,255,.08),transparent 70%),#fff}
 .login-main{display:grid;place-items:center;padding:48px 24px}
 .login{width:100%;max-width:400px}
 .login .brand{margin-bottom:28px}
@@ -259,8 +272,28 @@ button.side-logout:hover{background:rgba(255,255,255,.08);color:#fff}
 /* Page heading */
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brand);margin:0 0 6px}
 .lede{color:var(--muted);margin:-14px 0 26px;font-size:15px}
-.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
-.ph h1{margin:0}.ph .lede{margin:6px 0 0}
+.ph{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px;
+padding:34px 36px;border-radius:20px;color:#fff;isolation:isolate;
+background:radial-gradient(700px 300px at 0% 0%,rgba(79,124,255,.55),transparent 60%),radial-gradient(500px 260px at 100% 120%,rgba(0,190,255,.28),transparent 60%),linear-gradient(135deg,#0229a2 0%,#011c73 100%);
+box-shadow:0 24px 48px -24px rgba(2,41,162,.55)}
+.ph::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(90deg,transparent 30%,#000)}
+.ph>div:nth-of-type(2){max-width:600px}
+.ph h1{margin:0;color:#fff;font-size:30px}.ph .lede{margin:8px 0 0;color:rgba(255,255,255,.78)}
+.ph .eyebrow{color:#9fc0ff}.ph .eyebrow a{color:#9fc0ff}
+.ph .muted{color:rgba(255,255,255,.7)}
+.ph .row{position:relative;z-index:1}
+.ph .btn,.ph button{background:#fff;color:#0229a2;border-color:#fff;box-shadow:0 8px 20px -8px rgba(0,0,0,.35)}
+.ph .btn:hover,.ph button:hover{background:#eef3ff;color:#011c73}
+.ph .btn.secondary,.ph button.secondary{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3);box-shadow:none}
+.ph .btn.secondary:hover,.ph button.secondary:hover{background:rgba(255,255,255,.18);color:#fff}
+.ph button.danger{background:rgba(255,80,80,.16);color:#fff;border-color:rgba(255,140,140,.5)}
+.ph .pill{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.25)}
+.ph-art{position:absolute;right:28px;bottom:-6px;width:340px;color:#fff;opacity:.22;z-index:-1;pointer-events:none}
+.ph-art svg{width:100%;height:auto;display:block}
+.ph:has(.row) .ph-art{display:none}
+.ph:has(.row){background:radial-gradient(700px 300px at 0% 0%,rgba(79,124,255,.55),transparent 60%),radial-gradient(500px 260px at 100% 120%,rgba(0,190,255,.35),transparent 60%),linear-gradient(135deg,#0229a2 0%,#011c73 100%)}
+@media (max-width:1100px){.ph-art{display:none}}
+@media (max-width:760px){.ph{padding:24px 20px;border-radius:16px}.ph h1{font-size:23px}}
 /* Stat cards with icons */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:8px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s}
@@ -269,7 +302,8 @@ a.kpi:hover{text-decoration:none;transform:translateY(-2px);box-shadow:var(--sha
 .kpi-top .l{color:var(--muted);font-size:13px;font-weight:550}
 .chip-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
 .c-blue{background:#eaf0ff;color:#2a46b8}.c-amber{background:#fff3dc;color:#a15c00}.c-green{background:#e3f6ec;color:#0a7a45}.c-violet{background:#f0ebff;color:#5b3fd1}.c-red{background:#fdecec;color:#c02626}
-.kpi .n{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.kpi .n{font-size:30px;font-weight:750;letter-spacing:-.03em;line-height:1.1;background:linear-gradient(135deg,#0d1526,#0229a2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi{position:relative;overflow:hidden}.kpi::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:linear-gradient(90deg,#3d6bff,#00b4ff);opacity:0;transition:opacity .15s}.kpi:hover::after{opacity:1}
 .kpi .sub{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .kpi .go{margin-left:auto;color:var(--faint);transition:transform .15s,color .15s}
 a.kpi:hover .go{transform:translateX(3px);color:var(--brand)}
@@ -447,7 +481,11 @@ export function brandMark(b: Brand): Raw {
 }
 
 /** Wraps every table so wide ones scroll sideways on small screens. */
-const wrapTables = (s: string) => s.replace(/<table(\s|>)/g, '<div class="tw"><table$1').replace(/<\/table>/g, '</table></div>');
+const wrapTables = (s: string) =>
+  s
+    .replace(/<table(\s|>)/g, '<div class="tw"><table$1')
+    .replace(/<\/table>/g, '</table></div>')
+    .replace(/<div class="ph">/g, `<div class="ph"><div class="ph-art">${CARRIER}</div>`);
 
 export function page(opts: PageOpts, body: Raw): string {
   const b = opts.brand ?? DEFAULT_BRAND;
@@ -459,8 +497,8 @@ export function page(opts: PageOpts, body: Raw): string {
   if (!nav.length) {
     return html`${head}<body>${raw('<!--email_off-->')}<div class="login-wrap">
 <aside class="login-side">${b.logoUrl ? html`<img src="${b.logoUrl}" alt="${b.name}">` : html`<span class="brand">${b.name}</span>`}
-<div><h2>Car shipping quotes for your moving customers.</h2><p>Price a vehicle in seconds, book it for your customer, and follow every shipment you referred.</p>
-<ul><li>Instant quotes from Ship Guy's live pricing</li><li>A private login for everyone on your team</li><li>Every referral credited to your company</li></ul></div>
+<div><span class="badge">Moving Partner Program</span><h2>Car shipping quotes for your moving customers.</h2><p>Price a vehicle in seconds, book it for your customer, and follow every shipment you referred.</p>
+<ul><li>Instant quotes from Ship Guy's live pricing</li><li>A private login for everyone on your team</li><li>Every referral credited to your company</li></ul><div class="art">${raw(CARRIER)}</div></div>
 <small>© ${new Date().getFullYear()} ${b.name}</small></aside>
 <div class="login-main"><div class="login">${notices}${body}</div></div></div>${raw('<!--/email_off-->')}</body></html>`.s;
   }

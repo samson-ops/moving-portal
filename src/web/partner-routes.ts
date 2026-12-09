@@ -38,11 +38,12 @@ ${emptyState('car', 'Quoting is being set up', 'Ship Guy is finishing your accou
     'Get a quote',
     html`<div class="ph"><div><p class="eyebrow">${p.name}</p><h1>Get a car shipping quote</h1>
 <p class="lede">Enter your customer's pickup and delivery, their vehicle and dates. The price is live${p.widget_key ? html`, and when your customer books, the shipment is credited to ${p.name}` : ''}.</p></div>
-<div class="row"><a class="btn secondary" href="/quotes">${icon('list', 16)}My referrals</a></div></div>
+</div>
+<div class="trust"><span>${icon('shield', 16)}Licensed, insured carriers</span><span>${icon('car', 16)}Open and enclosed transport</span><span>${icon('check', 16)}Door to door, all 50 states</span><span>${icon('dollar', 16)}Free, no-obligation quotes</span></div>
 <ol class="steps"><li><span>1</span><div><b>Quote</b>Enter the move and the vehicle for a live price.</div></li>
 <li><span>2</span><div><b>Your customer books</b>They confirm online or with a Ship Guy agent.</div></li>
 <li><span>3</span><div><b>We ship, you're credited</b>Track it under My referrals, from pickup to delivery.</div></li></ol>
-<div class="quote-wrap"><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>
+<div class="quote-wrap"><div class="qw-head"><b>Instant car shipping quote</b><span class="live">Live pricing</span></div><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>
 <p class="muted">${help()}</p>`,
     { head: raw('<script src="/assets/widget-resize.js" defer></script>') },
   );
