@@ -64,7 +64,7 @@ const FAKE = [
 
 beforeAll(async () => {
   await migrate();
-  await q('TRUNCATE audit_log, sessions, users, partners RESTART IDENTITY CASCADE');
+  await q('TRUNCATE referral_fees, referral_payouts, quotes, audit_log, sessions, users, partners RESTART IDENTITY CASCADE');
   await q(`INSERT INTO users (email, name, role, password_hash) VALUES ('boss@shipguy.test', 'Boss', 'admin', $1)`, [await hashPassword(PW)]);
   setReader(async (sourceId) => FAKE.filter((l) => l._source === sourceId));
   server = createApp().listen(0);
@@ -325,6 +325,50 @@ describe('moving partner portal', () => {
     setFetch(fetch);
     process.env.QUOTE_MODE = 'widget';
     process.env.WIDGET_DEFAULT_KEY = '';
+  });
+
+  it('tracks referral fees once the customer pays, and records payouts', async () => {
+    const before = await one('SELECT * FROM partners WHERE id = 1');
+    let r = await admin.post('/admin/partners/1', { name: before.name, lead_source_id: '101', widget_key: before.widget_key, referral_fee: '$75', fee_per_vehicle: '' });
+    expect(r.status).toBe(302);
+    expect(await one('SELECT referral_fee_cents, fee_per_vehicle FROM partners WHERE id = 1')).toEqual({ referral_fee_cents: 7500, fee_per_vehicle: false });
+    expect((await admin.post('/admin/partners/1', { name: before.name, lead_source_id: '101', widget_key: before.widget_key, referral_fee: 'lots' })).text).toContain('dollar amount');
+    const added = [
+      lead(7, 101, { stage: 'booked', status: 'paid', contracted_total_price: 1100, paid_at: '2026-12-07T15:00:00Z', customer_paid_total: 200 }),
+      lead(8, 101, { stage: 'booked', status: 'paid', contracted_total_price: 1200, paid_at: '2026-12-08T15:00:00Z', customer_paid_total: 150, vehicles_count: 2 }),
+      lead(9, 101, { stage: 'quoting', status: 'quotes', paid_at: null, customer_paid_total: 0 }),
+    ];
+    FAKE.push(...added);
+    r = await admin.get('/admin/fees');
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('$150.00'); // two paid shipments × $75
+    const fees = await q('SELECT lead_number, fee_cents, status FROM referral_fees WHERE partner_id = 1 ORDER BY lead_number');
+    expect(fees).toEqual([{ lead_number: 7, fee_cents: 7500, status: 'owed' }, { lead_number: 8, fee_cents: 7500, status: 'owed' }]);
+
+    // Lead 8 is refunded before payout: its fee is voided on the next look.
+    (added[1] as any).customer_paid_total = 0;
+    await admin.get('/admin/fees/1');
+    expect((await one(`SELECT status, void_reason FROM referral_fees WHERE lead_number = 8`))).toEqual({ status: 'void', void_reason: 'Customer refunded' });
+
+    const f7 = await one(`SELECT id FROM referral_fees WHERE lead_number = 7`);
+    expect((await admin.post('/admin/fees/1/pay', { paid_on: '2026-12-09', method: 'ACH', reference: 'TX-1' })).text).toContain('Tick at least one');
+    r = await admin.post('/admin/fees/1/pay', { paid_on: '2026-12-09', method: 'ACH', reference: 'TX-1', fee: String(f7.id) });
+    expect(r.headers.location).toBe('/admin/fees/1?ok=fees_paid');
+    expect(await one('SELECT amount_cents, method, reference FROM referral_payouts WHERE partner_id = 1')).toEqual({ amount_cents: 7500, method: 'ACH', reference: 'TX-1' });
+    expect((await one(`SELECT status FROM referral_fees WHERE lead_number = 7`)).status).toBe('paid');
+    const csv = await admin.get('/admin/fees.csv');
+    expect(csv.text).toContain('Two Men Moving,7,Pat Customer7');
+
+    // The owner sees earnings; a team member who isn't the owner doesn't.
+    await q(`UPDATE users SET is_owner = (email = 'jo@twomen.test') WHERE partner_id = 1`);
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    const e = await jo.get('/earnings');
+    expect(e.status).toBe(200);
+    expect(e.text).toContain('$75 per shipment, once the customer pays');
+    expect(e.text).toContain('TX-1');
+    expect(e.text).not.toContain('Mark selected fees paid');
+    expect((await jo.post('/admin/fees/1/pay', { paid_on: '2026-12-09', fee: String(f7.id) })).status).toBe(403);
+    FAKE.splice(FAKE.length - added.length, added.length);
   });
 
   it('records changes in the audit log', async () => {

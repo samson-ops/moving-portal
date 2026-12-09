@@ -35,10 +35,12 @@ export const NAV_ICON: Record<string, string> = {
   '/admin': 'home',
   '/admin/pricing': 'dollar',
   '/admin/partners': 'building',
+  '/admin/fees': 'bank',
   '/admin/users': 'users',
   '/admin/audit': 'shield',
   '/quote': 'car',
   '/quotes': 'list',
+  '/earnings': 'dollar',
   '/team': 'users',
   '/account': 'user',
 };

@@ -5,6 +5,7 @@ import { one, q } from '../db.js';
 import { crmConfigured, referralsFor, STAGE_LABEL, summarize, type Referral } from '../referrals.js';
 import { keyFor, quotePageCsp, widgetOrigin, widgetSrc } from '../widget.js';
 import { fmtDate, money } from './html.js';
+import { rateLabel } from '../fees.js';
 import { quoteForm } from './quote-form.js';
 import { requireUser } from './auth.js';
 import { emptyState, html, icon, kpi, raw, render, sel } from './ui.js';
@@ -117,7 +118,7 @@ partner.get('/quotes', async (req, res) => {
 ${kpi({ href: '/quotes', color: 'blue', ico: 'list', label: 'Quotes', n: s.total, sub: 'Last 12 months' })}
 ${kpi({ href: '/quotes?stage=booked', color: 'violet', ico: 'car', label: 'Booked', n: s.booked, sub: 'Booked or in transit' })}
 ${kpi({ href: '/quotes?stage=closed', color: 'green', ico: 'check', label: 'Delivered', n: s.delivered, sub: 'Completed shipments' })}
-${kpi({ color: 'amber', ico: 'dollar', label: 'Booked value', n: money(s.bookedValue * 100).replace(/\.00$/, ''), sub: p.commission_note ? `Your commission: ${p.commission_note}` : 'Shipments booked' })}
+${kpi({ color: 'amber', ico: 'dollar', label: 'Booked value', n: money(s.bookedValue * 100).replace(/\.00$/, ''), sub: p.referral_fee_cents != null ? `Your fee: ${rateLabel(p)}` : p.commission_note ? `Your commission: ${p.commission_note}` : 'Shipments booked' })}
 </div>
 <form class="filters" method="get"><select name="stage">${STAGES.map((st) => html`<option value="${st}"${sel(stage, st)}>${st === 'all' ? 'All statuses' : STAGE_LABEL[st]}</option>`)}</select><button class="secondary">Show</button></form>
 ${shown.length ? referralsTable(shown) : emptyState('car', stage === 'all' ? 'No quotes yet' : 'None in this status', 'Quotes you run for your customers show up here, with their status.', ['/quote', 'Get a quote'])}

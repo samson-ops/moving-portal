@@ -124,10 +124,20 @@ function partnerForm(action: string, v: Record<string, unknown>, submit: string)
 <div class="hint muted">In the CRM: Settings › Lead Management › Lead sources. Make one source per moving company and enter its ID here.</div></div>
 <label for="wk">Quote widget key</label><div><input id="wk" name="widget_key" value="${val(v, 'widget_key')}" autocomplete="off">
 <div class="hint muted">That lead source's widget key: the part after <code class="key">api_key=</code> in its widget address.</div></div>
-<label for="cm">Referral commission</label><div><input id="cm" name="commission_note" value="${val(v, 'commission_note')}" placeholder="For example: $50 per delivered vehicle">
+<label for="fee">Referral fee ($)</label><div><input id="fee" name="referral_fee" inputmode="decimal" value="${'referral_fee' in v ? val(v, 'referral_fee') : v.referral_fee_cents != null ? (Number(v.referral_fee_cents) / 100).toFixed(2).replace(/\.00$/, '') : ''}" placeholder="For example: 50">
+<label class="check"><input type="checkbox" name="fee_per_vehicle" value="yes"${v.fee_per_vehicle === true || v.fee_per_vehicle === 'yes' ? raw(' checked') : ''}> Per vehicle (otherwise per shipment)</label>
+<div class="hint muted">Earned once the customer pays Ship Guy. Shown under Referral fees and on the company's Earnings page. A change applies to new fees only.</div></div>
+<label for="cm">Commission note</label><div><input id="cm" name="commission_note" value="${val(v, 'commission_note')}" placeholder="For example: $50 per delivered vehicle">
 <div class="hint muted">Shown to the moving company on their referrals page. Leave empty to hide it.</div></div>
 <label for="nt">Private notes</label><textarea id="nt" name="notes" rows="3">${val(v, 'notes')}</textarea>
 <span></span><div><button>${submit}</button></div></form>`;
+}
+
+function feeCents(v: unknown) {
+  const s = typeof v === 'string' ? v.trim().replace(/^\$/, '').replace(/,/g, '') : '';
+  if (!s) return null;
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) throw new InputError('Referral fee must be a dollar amount, like 50 or 75.50.');
+  return Math.round(Number(s) * 100);
 }
 
 function readPartner(b: any) {
@@ -140,6 +150,8 @@ function readPartner(b: any) {
     lead_source_id: optInt(b.lead_source_id, 'CRM lead source ID'),
     widget_key: widgetKey(b.widget_key),
     commission_note: optStr(b.commission_note, 200),
+    referral_fee_cents: feeCents(b.referral_fee),
+    fee_per_vehicle: b.fee_per_vehicle === 'yes',
     notes: optStr(b.notes, 2000),
   };
 }
@@ -160,9 +172,9 @@ admin.post('/partners', async (req, res) => {
     const p = readPartner(req.body);
     await sourceTaken(p.lead_source_id);
     const r = await one(
-      `INSERT INTO partners (name, contact_name, contact_email, contact_phone, website, lead_source_id, widget_key, commission_note, notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-      [p.name, p.contact_name, p.contact_email, p.contact_phone, p.website, p.lead_source_id, p.widget_key, p.commission_note, p.notes],
+      `INSERT INTO partners (name, contact_name, contact_email, contact_phone, website, lead_source_id, widget_key, commission_note, notes, referral_fee_cents, fee_per_vehicle)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+      [p.name, p.contact_name, p.contact_email, p.contact_phone, p.website, p.lead_source_id, p.widget_key, p.commission_note, p.notes, p.referral_fee_cents, p.fee_per_vehicle],
     );
     await audit(req.user!.id, 'partner.created', 'partner', r.id, { name: p.name, lead_source_id: p.lead_source_id }, req.ip);
     res.redirect(`/admin/partners/${r.id}?ok=partner_created`);
@@ -227,8 +239,8 @@ admin.post('/partners/:id', async (req, res) => {
     const p = readPartner(req.body);
     await sourceTaken(p.lead_source_id, id);
     await q(
-      `UPDATE partners SET name=$2, contact_name=$3, contact_email=$4, contact_phone=$5, website=$6, lead_source_id=$7, widget_key=$8, commission_note=$9, notes=$10 WHERE id=$1`,
-      [id, p.name, p.contact_name, p.contact_email, p.contact_phone, p.website, p.lead_source_id, p.widget_key, p.commission_note, p.notes],
+      `UPDATE partners SET name=$2, contact_name=$3, contact_email=$4, contact_phone=$5, website=$6, lead_source_id=$7, widget_key=$8, commission_note=$9, notes=$10, referral_fee_cents=$11, fee_per_vehicle=$12 WHERE id=$1`,
+      [id, p.name, p.contact_name, p.contact_email, p.contact_phone, p.website, p.lead_source_id, p.widget_key, p.commission_note, p.notes, p.referral_fee_cents, p.fee_per_vehicle],
     );
     await audit(req.user!.id, 'partner.updated', 'partner', id, { name: p.name, lead_source_id: p.lead_source_id }, req.ip);
     res.redirect(`/admin/partners/${id}?ok=partner_updated`);

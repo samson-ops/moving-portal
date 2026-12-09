@@ -12,6 +12,7 @@ const NAV: Record<'admin' | 'partner', [string, string][]> = {
     ['/admin', 'Dashboard'],
     ['/admin/pricing', 'Pricing'],
     ['/admin/partners', 'Moving companies'],
+    ['/admin/fees', 'Referral fees'],
     ['/admin/users', 'Logins'],
     ['/admin/audit', 'Audit log'],
     ['/account', 'My account'],
@@ -19,6 +20,7 @@ const NAV: Record<'admin' | 'partner', [string, string][]> = {
   partner: [
     ['/quote', 'Get a quote'],
     ['/quotes', 'My referrals'],
+    ['/earnings', 'Earnings'],
     ['/team', 'My team'],
     ['/account', 'My account'],
   ],
@@ -35,6 +37,7 @@ const FLASH: Record<string, string> = {
   member_updated: 'Team member updated.',
   password_changed: 'Password changed.',
   mfa_on: '2-step sign-in is on.',
+  fees_paid: 'Payment recorded. Those fees are marked paid.',
 };
 
 export function render(req: Request, res: Response, title: string, body: Raw, opts: { active?: string; error?: string; status?: number; head?: Raw } = {}) {
@@ -45,7 +48,7 @@ export function render(req: Request, res: Response, title: string, body: Raw, op
     page(
       {
         title,
-        nav: u.role === 'partner' && !u.is_owner ? NAV.partner.filter(([h]) => h !== '/team') : NAV[u.role],
+        nav: u.role === 'partner' && !u.is_owner ? NAV.partner.filter(([h]) => h !== '/team' && h !== '/earnings') : NAV[u.role],
         active: opts.active ?? req.path,
         who: u.name,
         whoSub: u.role === 'admin' ? 'Ship Guy' : (u.partner_name ?? 'Partner'),

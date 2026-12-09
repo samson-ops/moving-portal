@@ -10,6 +10,7 @@ import { signup } from './web/signup-routes.js';
 import { partner } from './web/partner-routes.js';
 import { team } from './web/team-routes.js';
 import { quoteApi } from './web/quote-api-routes.js';
+import { fees } from './web/fee-routes.js';
 import { admin } from './web/admin-routes.js';
 
 export function createApp() {
@@ -53,6 +54,7 @@ export function createApp() {
   app.use(loadUser);
   app.use(sessionRoutes);
   app.use(signup);
+  app.use(fees);
   app.use('/admin', admin);
   app.use(quoteApi);
   app.use(team);
