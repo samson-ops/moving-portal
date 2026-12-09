@@ -11,6 +11,8 @@ Each moving company gets **its own lead source in the CRM** (Settings › Lead M
 - **CRM lead source ID**: the source's ID.
 - **Quote widget key**: that source's widget key (the part after `api_key=` in its widget address).
 
+A company without its own key yet can quote on the shared Ship Guy key (`WIDGET_DEFAULT_KEY`, set in Render), but those leads aren't credited to it.
+
 The partner's quote page loads the shipguy.com widget with that key, so the widget prices the route and creates the lead under the partner's source. The **My referrals** page reads that source's leads back from the CRM (read-only key) and shows only partner-safe fields: lead number, customer name, route, vehicle, pickup and delivery, status and price. Never the customer's phone or email, carrier pay or margin.
 
 ## Who can do what

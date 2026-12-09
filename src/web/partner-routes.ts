@@ -3,7 +3,7 @@ import { Router, type Request } from 'express';
 import { config } from '../config.js';
 import { one } from '../db.js';
 import { crmConfigured, referralsFor, STAGE_LABEL, summarize, type Referral } from '../referrals.js';
-import { quotePageCsp, widgetOrigin, widgetSrc } from '../widget.js';
+import { keyFor, quotePageCsp, widgetOrigin, widgetSrc } from '../widget.js';
 import { fmtDate, money } from './html.js';
 import { requireUser } from './auth.js';
 import { emptyState, html, icon, kpi, raw, render, sel } from './ui.js';
@@ -20,7 +20,8 @@ const help = () =>
 
 partner.get('/quote', async (req, res) => {
   const p = await myPartner(req);
-  if (!p.widget_key) {
+  const key = keyFor(p);
+  if (!key) {
     return render(req, res, 'Get a quote', html`<div class="ph"><div><p class="eyebrow">${p.name}</p><h1>Get a quote</h1></div></div>
 ${emptyState('car', 'Quoting is being set up', 'Ship Guy is finishing your account. You will be able to quote here shortly.')}`);
   }
@@ -30,12 +31,12 @@ ${emptyState('car', 'Quoting is being set up', 'Ship Guy is finishing your accou
     res,
     'Get a quote',
     html`<div class="ph"><div><p class="eyebrow">${p.name}</p><h1>Get a car shipping quote</h1>
-<p class="lede">Enter your customer's pickup and delivery, their vehicle and dates. The price is live, and when your customer books, the shipment is credited to ${p.name}.</p></div>
+<p class="lede">Enter your customer's pickup and delivery, their vehicle and dates. The price is live${p.widget_key ? html`, and when your customer books, the shipment is credited to ${p.name}` : ''}.</p></div>
 <div class="row"><a class="btn secondary" href="/quotes">${icon('list', 16)}My referrals</a></div></div>
 <ol class="steps"><li><span>1</span><div><b>Quote</b>Enter the move and the vehicle for a live price.</div></li>
 <li><span>2</span><div><b>Your customer books</b>They confirm online or with a Ship Guy agent.</div></li>
 <li><span>3</span><div><b>We ship, you're credited</b>Track it under My referrals, from pickup to delivery.</div></li></ol>
-<div class="quote-wrap"><iframe class="quote-widget" src="${widgetSrc(p.widget_key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>
+<div class="quote-wrap"><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>
 <p class="muted">${help()}</p>`,
     { head: raw('<script src="/assets/widget-resize.js" defer></script>') },
   );

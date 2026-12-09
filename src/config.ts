@@ -23,7 +23,10 @@ export const config = {
   /** The quote widget, as embedded on shipguy.com. A partner's widget key is added to this address. */
   widgetUrl: () => env('WIDGET_URL', 'https://widget.berocker.com'),
   widgetApiBase: () => env('WIDGET_API_BASE', 'https://app.shipguy.com'),
-  widgetTheme: () => env('WIDGET_THEME', 'pro'),
+  widgetTheme: () => env('WIDGET_THEME', 'default'),
+  /** The shared Ship Guy widget key, used for a moving company that doesn't have its own lead source yet.
+   *  Quotes work on it, but its leads aren't credited to any one company. Set in Render, not in the code. */
+  widgetDefaultKey: () => env('WIDGET_DEFAULT_KEY', '').trim(),
   /** The CRM's MCP address and a read-only access key, to show each partner the leads it referred. */
   crmMcpUrl: () => env('CRM_MCP_URL', ''),
   crmMcpKey: () => env('CRM_MCP_KEY', ''),

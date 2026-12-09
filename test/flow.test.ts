@@ -158,6 +158,24 @@ describe('moving partner portal', () => {
     await signIn('jo@twomen.test', partnerPw);
   });
 
+  it('falls back to the shared widget key for a company without its own, without claiming credit', async () => {
+    process.env.WIDGET_DEFAULT_KEY = 'shared000key';
+    await admin.post('/admin/partners', { name: 'New Movers' });
+    const np = await one(`SELECT id FROM partners WHERE name = 'New Movers'`);
+    await admin.post(`/admin/partners/${np.id}/users`, { name: 'Al', email: 'al@new.test' });
+    const pw = await hashPassword(PW);
+    await q(`UPDATE users SET password_hash = $1 WHERE email = 'al@new.test'`, [pw]);
+    const al = await signIn('al@new.test');
+    const r = await al.get('/quote');
+    expect(r.text).toContain('api_key=shared000key');
+    expect(r.text).toContain('theme=default');
+    expect(r.text).not.toContain('credited to New Movers');
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    expect((await jo.get('/quote')).text).toContain('api_key=abc123def456');
+    delete process.env.WIDGET_DEFAULT_KEY;
+    expect((await al.get('/quote')).text).toContain('Quoting is being set up');
+  });
+
   it('records changes in the audit log', async () => {
     const rows = await q(`SELECT action FROM audit_log ORDER BY id`);
     const actions = rows.map((r) => r.action);

@@ -9,6 +9,9 @@ export function widgetSrc(widgetKey: string) {
   return u.toString();
 }
 
+/** The key a partner quotes on: its own, else the shared one. */
+export const keyFor = (p: { widget_key: string | null }) => p.widget_key || config.widgetDefaultKey() || null;
+
 export const widgetOrigin = () => new URL(config.widgetUrl()).origin;
 
 /** The page's normal policy, plus the widget's frame and our own resize script. */

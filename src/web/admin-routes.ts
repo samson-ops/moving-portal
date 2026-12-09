@@ -5,7 +5,8 @@ import { audit } from '../audit.js';
 import { one, q } from '../db.js';
 import { crmConfigured, referralsFor, summarize, type Referral } from '../referrals.js';
 import { email as readEmail, InputError, optInt, optStr, required, website, widgetKey } from '../validate.js';
-import { widgetSrc } from '../widget.js';
+import { config } from '../config.js';
+import { keyFor, widgetSrc } from '../widget.js';
 import { fmtTime, money, pill } from './html.js';
 import { endAllSessions, hashPassword, requireUser } from './auth.js';
 import { referralsTable, sinceDate } from './partner-routes.js';
@@ -32,7 +33,7 @@ async function partnerStats(partners: any[]) {
 }
 
 const setupState = (p: any) =>
-  !p.active ? pill('inactive', 'off') : p.lead_source_id && p.widget_key ? pill('active', 'live') : pill('pending', 'needs setup');
+  !p.active ? pill('inactive', 'off') : p.lead_source_id && p.widget_key ? pill('active', 'live') : keyFor(p) ? pill('pending', 'shared key') : pill('pending', 'needs setup');
 
 admin.get('/', async (req, res) => {
   const partners = await q(`SELECT p.*, (SELECT count(*) FROM users u WHERE u.partner_id = p.id AND u.active) AS logins FROM partners p WHERE p.active ORDER BY p.name`);
@@ -162,11 +163,11 @@ async function partnerPage(req: Request, res: Response, id: number, opts: { erro
     p.name,
     html`<div class="ph"><div><p class="eyebrow"><a href="/admin/partners">Moving companies</a></p><h1>${p.name} ${setupState(p)}</h1>
 <p class="lede">${p.contact_name ?? ''}${p.contact_phone ? ` · ${p.contact_phone}` : ''}${p.contact_email ? ` · ${p.contact_email}` : ''}</p></div>
-<div class="row">${p.widget_key ? html`<a class="btn secondary" href="${widgetSrc(p.widget_key)}" target="_blank" rel="noopener">${icon('car', 16)}Open their quote widget</a>` : ''}
+<div class="row">${keyFor(p) ? html`<a class="btn secondary" href="${widgetSrc(keyFor(p)!)}" target="_blank" rel="noopener">${icon('car', 16)}Open their quote widget</a>` : ''}
 <form method="post" action="/admin/partners/${p.id}/active" class="inline"><input type="hidden" name="active" value="${p.active ? 'false' : 'true'}"><button class="${p.active ? 'danger' : 'secondary'}">${p.active ? 'Turn off' : 'Turn on'}</button></form></div></div>
 ${opts.shown ? html`<div class="flash">Temporary password for ${opts.shown.email}: <span class="secret">${opts.shown.password}</span><br>
 It's shown once. Give it to them by phone; they change it under My account after signing in.</div>` : ''}
-${!p.lead_source_id || !p.widget_key ? html`<div class="flash err">${icon('alert', 18)}<span>Until a CRM lead source and its widget key are entered below, this company's staff can sign in but can't quote.</span></div>` : ''}
+${!p.lead_source_id || !p.widget_key ? html`<div class="flash err">${icon('alert', 18)}<span>${config.widgetDefaultKey() && !p.widget_key ? 'This company quotes on the shared Ship Guy widget, so its leads aren\'t credited to it. Enter its own CRM lead source and widget key below to track its referrals.' : 'Until a CRM lead source and its widget key are entered below, this company\'s staff can sign in but can\'t quote or see referrals.'}</span></div>` : ''}
 <h2>Logins</h2>
 <table class="stack"><tr><th>Name</th><th>Email</th><th>2-step</th><th>Last sign-in</th><th></th></tr>
 ${users.map((u) => html`<tr><td data-l="Name">${u.name} ${u.active ? '' : pill('inactive')}</td><td data-l="Email">${u.email}</td><td data-l="2-step">${u.totp_enabled ? 'On' : 'Off'}</td><td data-l="Last sign-in">${fmtTime(u.last_login_at) || 'never'}</td>
