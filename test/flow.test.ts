@@ -172,7 +172,7 @@ describe('moving partner portal', () => {
     expect(r.text).not.toContain('credited to New Movers');
     const jo = await signIn('jo@twomen.test', partnerPw);
     expect((await jo.get('/quote')).text).toContain('api_key=abc123def456');
-    delete process.env.WIDGET_DEFAULT_KEY;
+    process.env.WIDGET_DEFAULT_KEY = '';
     expect((await al.get('/quote')).text).toContain('Quoting is being set up');
   });
 
@@ -202,7 +202,7 @@ describe('moving partner portal', () => {
     expect((await admin.post(`/admin/partners/${p.id}/approve`)).status).toBe(302);
     page = await sam.get('/quote');
     expect(page.text).toContain('api_key=shared000key');
-    delete process.env.WIDGET_DEFAULT_KEY;
+    process.env.WIDGET_DEFAULT_KEY = '';
   });
 
   it('skips the approval step when SIGNUP_APPROVAL is false', async () => {
@@ -212,7 +212,7 @@ describe('moving partner portal', () => {
     await b.post('/signup', { company: 'Quick Movers', name: 'Q', phone: '2145550102', email: 'q@quick.test', city_state: 'Austin, TX', password: PW, password2: PW });
     expect((await b.get('/quote')).text).toContain('api_key=shared000key');
     delete process.env.SIGNUP_APPROVAL;
-    delete process.env.WIDGET_DEFAULT_KEY;
+    process.env.WIDGET_DEFAULT_KEY = '';
   });
 
   it('lets a company owner add and manage its own team, and nobody else', async () => {
@@ -253,7 +253,7 @@ describe('moving partner portal', () => {
     await b.post('/signup', { company: 'Slow Movers', name: 'Sol', phone: '2145550103', email: 'sol@slow.test', city_state: 'Waco, TX', password: PW, password2: PW });
     expect((await b.get('/team')).text).toContain('once Ship Guy approves');
     expect((await b.post('/team', { name: 'Y', email: 'y@slow.test' })).status).toBe(400);
-    delete process.env.WIDGET_DEFAULT_KEY;
+    process.env.WIDGET_DEFAULT_KEY = '';
   });
 
   it('gives admins a Pricing tab with the widget as each company sees it', async () => {
@@ -266,7 +266,7 @@ describe('moving partner portal', () => {
     expect(r.text).toContain('api_key=abc123def456');
     const jo = await signIn('jo@twomen.test', partnerPw);
     expect((await jo.get('/admin/pricing')).status).toBe(403);
-    delete process.env.WIDGET_DEFAULT_KEY;
+    process.env.WIDGET_DEFAULT_KEY = '';
     expect((await admin.get('/admin/pricing')).text).toContain('No widget key to show');
   });
 

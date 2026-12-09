@@ -39,7 +39,7 @@ services:
       # Optional: the shared Ship Guy widget key, for moving companies that don't have their own lead source yet.
       # Quotes work on it, but those leads aren't credited to any one company.
       - key: WIDGET_DEFAULT_KEY
-        sync: false
+        value: "6b19b09032299"
       # Shows each moving company the leads it referred. In the CRM: Settings > Team and security > MCP >
       # new key with no powers (read-only), scoped to "leads & conversations". Paste its MCP address and key.
       - key: CRM_MCP_URL

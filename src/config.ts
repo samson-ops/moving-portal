@@ -26,7 +26,7 @@ export const config = {
   widgetTheme: () => env('WIDGET_THEME', 'default'),
   /** The shared Ship Guy widget key, used for a moving company that doesn't have its own lead source yet.
    *  Quotes work on it, but its leads aren't credited to any one company. Set in Render, not in the code. */
-  widgetDefaultKey: () => env('WIDGET_DEFAULT_KEY', '').trim(),
+  widgetDefaultKey: () => env('WIDGET_DEFAULT_KEY', '6b19b09032299').trim(),
   /** The CRM's MCP address and a read-only access key, to show each partner the leads it referred. */
   crmMcpUrl: () => env('CRM_MCP_URL', ''),
   crmMcpKey: () => env('CRM_MCP_KEY', ''),
