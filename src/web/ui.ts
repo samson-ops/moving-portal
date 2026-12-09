@@ -53,7 +53,7 @@ export function render(req: Request, res: Response, title: string, body: Raw, op
       {
         title,
         nav: u.role === 'partner' && !u.is_owner ? NAV.partner.filter(([h]) => h !== '/team' && h !== '/earnings') : NAV[u.role],
-        active: opts.active ?? req.path,
+        active: opts.active ?? req.originalUrl.split('?')[0],
         who: u.name,
         whoSub: u.role === 'admin' ? 'Ship Guy' : (u.partner_name ?? 'Partner'),
         flash: FLASH[flashKey],

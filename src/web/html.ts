@@ -523,6 +523,106 @@ th a.sort .arr{font-size:10px;opacity:.35}th.sorted a.sort{color:var(--brand,#1e
   .card .n{font-size:24px}
   .filters input{min-width:0}
 }
+/* ===== Corporate theme: one calm navy, flat surfaces, square-ish corners, restrained type. Overrides the styles above. ===== */
+:root{--navy:#0a1f44;--navy-2:#12306b;--brand:#0b3a8c;--ink:#111827;--ink-2:#374151;--muted:#6b7280;--faint:#9ca3af;--line:#e5e7eb;--line-2:#f0f1f4;--bg:#f6f7f9;
+--radius:8px;--radius-sm:6px;--shadow-sm:none;--shadow:0 1px 2px rgba(17,24,39,.04);--shadow-lg:0 1px 3px rgba(17,24,39,.08);--focus:0 0 0 3px rgba(11,58,140,.15)}
+body{font-size:14px;letter-spacing:0;font-feature-settings:"tnum" 1}
+body.app{background:var(--bg)}
+h1{font-weight:600;letter-spacing:-.015em}h2{font-size:15px;font-weight:600;margin:32px 0 10px}
+h2.sec{font-size:15px}
+a{color:var(--brand)}
+/* Sidebar: solid navy, simple active marker */
+.side{background:var(--navy);padding:20px 12px 14px;box-shadow:none;border-right:1px solid #0d2552}
+.side-brand{padding:4px 10px 24px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:10px}
+.side-brand img{height:34px}
+.side-nav a{height:38px;border-radius:6px;font-size:13.5px;color:rgba(255,255,255,.72)}
+.side-nav a:hover{background:rgba(255,255,255,.06)}
+.side-nav a.on{background:rgba(255,255,255,.1);box-shadow:none;font-weight:600}
+.side-nav a.on::before{left:-12px;top:8px;bottom:8px;width:3px;background:#fff;border-radius:0 2px 2px 0}
+.side .avatar,.avatar{background:#1d3f86;box-shadow:none;font-size:12px}
+button.side-logout{height:36px;border-radius:6px;border-color:rgba(255,255,255,.14)}
+/* App bar above every page */
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px;padding:0 48px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.appbar .crumb{font-size:13px;color:var(--muted)}.appbar .crumb b{color:var(--ink);font-weight:600}
+.appbar .meta{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
+.appbar .meta .sep{width:1px;height:18px;background:var(--line)}
+.appbar .meta .ico{color:#047857}
+.shell main{padding:32px 48px 56px}
+/* Page header: plain, no banner */
+.ph{background:none;color:var(--ink);padding:0 0 20px;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);margin-bottom:24px;align-items:flex-end;overflow:visible}
+.ph::before,.ph-art{display:none}
+.ph h1{color:var(--ink);font-size:24px;font-weight:600}
+.ph .lede{color:var(--muted);font-size:14px;max-width:760px}
+.ph .eyebrow,.ph .eyebrow a,.eyebrow{color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.ph .muted{color:var(--muted)}
+.ph .pill{background:var(--info-bg);color:var(--info);border-color:transparent}
+.ph .btn,.ph button{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ph .btn:hover,.ph button:hover{background:var(--navy-2);color:#fff}
+.ph .btn.secondary,.ph button.secondary{background:#fff;color:var(--ink);border-color:#d1d5db}
+.ph .btn.secondary:hover,.ph button.secondary:hover{background:#f9fafb;color:var(--ink)}
+.ph button.danger{background:#fff;color:var(--bad);border-color:#f3c4c4}
+/* Buttons and fields */
+button,.btn{height:38px;border-radius:6px;font-weight:600;font-size:13.5px;box-shadow:none;background:var(--brand);border-color:var(--brand)}
+button:hover,.btn:hover{background:var(--navy-2)}
+button:active,.btn:active{transform:none}
+button.secondary,.btn.secondary{border-color:#d1d5db;box-shadow:none}
+input,select,textarea{border-radius:6px;border-color:#d1d5db}
+/* KPI cards: white, quiet */
+.kpis{gap:14px}
+.kpi{border-radius:8px;padding:18px 20px;box-shadow:var(--shadow)}
+.kpi::after{display:none}
+.kpi:hover,a.kpi:hover{transform:none;box-shadow:var(--shadow-lg);border-color:#cbd5e1}
+.kpi .n{font-size:26px;font-weight:600;color:var(--navy)}
+.kpi-top .l{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.chip-ico,.c-blue,.c-amber,.c-green,.c-violet,.c-red{background:#f3f4f6;color:#4b5563;width:30px;height:30px;border-radius:6px}
+/* Tables */
+.tw{border-radius:8px}
+th{background:#f9fafb;font-size:11px;letter-spacing:.06em;color:#6b7280}
+th,td{padding:12px 16px}
+tr:hover td{background:#fafbfc}
+/* Status labels: squared */
+.pill{border-radius:4px;font-size:11.5px;padding:2px 8px 2px 7px;border:0}
+.pill::before{width:5px;height:5px}
+/* Flash and toast */
+.toast{border-radius:8px;background:var(--navy)}
+/* Quote page */
+.trust{border-radius:8px;box-shadow:none;font-weight:500;color:var(--ink-2);background:#fff}
+.trust .ico{color:#047857}
+ol.steps li{border-radius:8px;box-shadow:none}
+ol.steps li:hover{transform:none;box-shadow:none}
+ol.steps li span{width:32px;height:32px;border-radius:6px;background:var(--navy);box-shadow:none;font-size:14px}
+ol.steps li:not(:last-child)::after{border-top:1px solid var(--line)}
+.qf{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px rgba(17,24,39,.06)}
+.qf-head{background:#fff;padding:18px 26px}
+.qf-head b{font-size:16px;font-weight:600}
+.qf .live{border-radius:4px}
+.qf-steps li i{border-radius:6px!important}.qf-steps li.on i{background:var(--navy);box-shadow:none}.qf-steps li.on{border-color:var(--navy)}
+.ph:has(.row){background:none}
+.qf-btn{border-radius:6px!important;background:var(--brand)!important;box-shadow:none!important}
+.qf-btn:hover{background:var(--navy-2)!important;transform:none!important}
+.qf-ghost{border-radius:6px!important}
+.qf-inp input,.qf-inp select{border-radius:6px;min-height:44px;border-width:1px;background-color:#fff}
+.qf-opt span,.qf-opt{border-radius:6px!important}
+.qf-hint{border-radius:6px;background:#f3f6fb;border-color:#dfe6f2;color:#1f3a68}
+.qf-price{color:var(--navy)!important;-webkit-text-fill-color:currentColor!important;background:none!important}
+.quote-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:none}
+/* Progress tracker */
+.trk i.on{background:var(--brand)}.trk i.cur::after{border-color:var(--brand)}
+/* Marketing, earnings, statements */
+.mk-card{border-radius:8px}
+.rank{border-radius:4px}
+/* Sign-in: solid navy panel, no illustration */
+.login-side{background:var(--navy)!important}
+.login-side::after,.login-side .art{display:none}
+.login-side .badge{border-radius:4px;background:rgba(255,255,255,.1)}
+.login button{border-radius:6px}
+/* Public pages */
+.pub-top{background:var(--navy)}
+.pub-hero h1{font-weight:600;font-size:28px}
+.flyer{border-radius:8px}.flyer-top{background:var(--navy)}
+.statement{border-radius:8px}
+.trk{min-width:110px}.trk-t{white-space:normal;max-width:190px}
+@media (max-width:860px){.appbar{padding:0 18px}.shell main{padding:24px 18px 40px}}
 `;
 
 export interface PageOpts {
@@ -552,7 +652,7 @@ const wrapTables = (s: string) =>
   s
     .replace(/<table(\s|>)/g, '<div class="tw"><table$1')
     .replace(/<\/table>/g, '</table></div>')
-    .replace(/<div class="ph">/g, `<div class="ph"><div class="ph-art">${CARRIER}</div>`);
+    .replace(/<div class="ph">/g, '<div class="ph">');
 
 export function page(opts: PageOpts, body: Raw): string {
   const b = opts.brand ?? DEFAULT_BRAND;
@@ -580,7 +680,9 @@ export function page(opts: PageOpts, body: Raw): string {
   const err = opts.error ? html`<div class="flash err">${icon('alert', 18)}<span>${opts.error}</span></div>` : '';
   // The email_off markers (and no-transform on the response) keep Cloudflare from turning addresses into "[email protected]",
   // whose decoder script our CSP blocks.
-  return html`${head}<body class="app">${raw('<!--email_off-->')}${side}<div class="shell"><main>${toast}${err}${raw(wrapTables(body.s))}</main><footer>© ${new Date().getFullYear()} ${b.name} · Moving partner portal</footer></div>${raw('<!--/email_off-->')}</body></html>`.s;
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+  const crumb = nav.find(([h]) => h === opts.active)?.[1];
+  return html`${head}<body class="app">${raw('<!--email_off-->')}${side}<div class="shell"><header class="appbar"><div class="crumb">${opts.whoSub ?? b.name}${crumb ? html` / <b>${crumb}</b>` : ''}</div><div class="meta"><span>${today}</span><span class="sep"></span><span>${icon('lock', 13)} Secure partner portal</span></div></header><main>${toast}${err}${raw(wrapTables(body.s))}</main><footer>© ${new Date().getFullYear()} ${b.name} · Moving partner portal</footer></div>${raw('<!--/email_off-->')}</body></html>`.s;
 }
 
 /** A page anyone can open without signing in: a moving company's quote page, a flyer. */
