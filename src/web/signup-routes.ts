@@ -69,7 +69,7 @@ async function create(req: Request, res: Response) {
          VALUES ($1,$2,$3,$4,$5,$6,$7,true,$8, CASE WHEN $8 THEN now() END) RETURNING id`,
         [company, name, email, phone, site, cityState, moves, approved],
       )).rows[0];
-      const u = (await c.query(`INSERT INTO users (email, name, role, partner_id, password_hash) VALUES ($1,$2,'partner',$3,$4) RETURNING id`, [email, name, p.id, hash])).rows[0];
+      const u = (await c.query(`INSERT INTO users (email, name, role, partner_id, password_hash, is_owner) VALUES ($1,$2,'partner',$3,$4,true) RETURNING id`, [email, name, p.id, hash])).rows[0];
       return { partner: p.id as number, user: u.id as number };
     });
     recent.get(ip)!.push(Date.now());

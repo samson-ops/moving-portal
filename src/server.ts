@@ -8,6 +8,7 @@ import { loadUser, sameOrigin } from './web/auth.js';
 import { sessionRoutes } from './web/session-routes.js';
 import { signup } from './web/signup-routes.js';
 import { partner } from './web/partner-routes.js';
+import { team } from './web/team-routes.js';
 import { admin } from './web/admin-routes.js';
 
 export function createApp() {
@@ -49,6 +50,7 @@ export function createApp() {
   app.use(sessionRoutes);
   app.use(signup);
   app.use('/admin', admin);
+  app.use(team);
   app.use(partner);
   app.use((_req, res) => {
     res.status(404).send('Not found');

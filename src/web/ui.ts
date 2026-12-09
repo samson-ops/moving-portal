@@ -18,6 +18,7 @@ const NAV: Record<'admin' | 'partner', [string, string][]> = {
   partner: [
     ['/quote', 'Get a quote'],
     ['/quotes', 'My referrals'],
+    ['/team', 'My team'],
     ['/account', 'My account'],
   ],
 };
@@ -30,6 +31,7 @@ const FLASH: Record<string, string> = {
   partner_created: 'Moving company added. Now link its CRM lead source and add its logins.',
   partner_updated: 'Moving company updated.',
   user_updated: 'Login updated.',
+  member_updated: 'Team member updated.',
   password_changed: 'Password changed.',
   mfa_on: '2-step sign-in is on.',
 };
@@ -42,7 +44,7 @@ export function render(req: Request, res: Response, title: string, body: Raw, op
     page(
       {
         title,
-        nav: NAV[u.role],
+        nav: u.role === 'partner' && !u.is_owner ? NAV.partner.filter(([h]) => h !== '/team') : NAV[u.role],
         active: opts.active ?? req.path,
         who: u.name,
         whoSub: u.role === 'admin' ? 'Ship Guy' : (u.partner_name ?? 'Partner'),

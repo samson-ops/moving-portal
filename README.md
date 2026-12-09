@@ -8,6 +8,10 @@ Built on the same stack and security as the AP portal (`ap-portal`): Node 22, Ex
 
 Moving companies can create their own account at `/signup` (linked from the sign-in page): company, contact, phone, work email, city and moves per month, plus a password. They're signed in straight away. With `SIGNUP_APPROVAL=true` (the default) they see "Your account is being reviewed" until an admin clicks **Approve** on the dashboard or on the company's page; with `false` they can quote immediately. Sign-ups are protected by a hidden bot trap and a limit of 5 per hour from one connection.
 
+## Teams
+
+Whoever signs a company up (or the first login an admin adds for it) is the company's **owner**. The owner sees **My team** in their portal: they add team members by name and email (a temporary password is shown to them once), reset passwords and turn logins off. Team members quote on the company's key, so their quotes are credited to the company, but can't manage the team. Admins can move the owner role on the company's page. A company waiting for approval can't add its team yet, and a company can have up to 50 active logins.
+
 ## How referrals are credited
 
 Each moving company gets **its own lead source in the CRM** (Settings › Lead Management › Lead sources). On the company's page in the portal, enter:

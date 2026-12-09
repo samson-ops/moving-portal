@@ -1,7 +1,7 @@
 // Ship Guy admin: dashboard, moving companies, logins, audit log.
-import { randomBytes } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { audit } from '../audit.js';
+import { tempPassword } from '../passwords.js';
 import { one, q } from '../db.js';
 import { crmConfigured, referralsFor, summarize, type Referral } from '../referrals.js';
 import { email as readEmail, InputError, optInt, optStr, required, website, widgetKey } from '../validate.js';
@@ -143,11 +143,6 @@ admin.post('/partners', async (req, res) => {
   }
 });
 
-/** A readable temporary password: 4 groups of 4 letters and digits. */
-const tempPassword = () => {
-  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-  return Array.from(randomBytes(16), (x) => chars[x % chars.length]).join('').match(/.{4}/g)!.join('-');
-};
 
 async function partnerPage(req: Request, res: Response, id: number, opts: { error?: string; values?: Record<string, unknown>; shown?: { email: string; password: string } } = {}) {
   const p = await one('SELECT * FROM partners WHERE id = $1', [id]);
@@ -173,12 +168,13 @@ async function partnerPage(req: Request, res: Response, id: number, opts: { erro
 <form method="post" action="/admin/partners/${p.id}/active" class="inline"><input type="hidden" name="active" value="${p.active ? 'false' : 'true'}"><button class="${p.active ? 'danger' : 'secondary'}">${p.active ? 'Turn off' : 'Turn on'}</button></form></div></div>
 ${!p.approved ? html`<div class="flash err">${icon('alert', 18)}<span>${p.name} signed up on ${fmtTime(p.created_at)}${p.city_state ? ` from ${p.city_state}` : ''}${p.moves_per_month ? `, ${p.moves_per_month} moves a month` : ''}. Their staff can sign in but can't quote until you approve.</span>
 <form method="post" action="/admin/partners/${p.id}/approve" class="inline" style="margin-left:auto"><button>Approve</button></form></div>` : ''}
-${opts.shown ? html`<div class="flash">Temporary password for ${opts.shown.email}: <span class="secret">${opts.shown.password}</span><br>
-It's shown once. Give it to them by phone; they change it under My account after signing in.</div>` : ''}
+${opts.shown ? html`<div class="flash"><div>Temporary password for ${opts.shown.email}: <span class="secret">${opts.shown.password}</span><br>
+It's shown once. Give it to them by phone; they change it under My account after signing in.</div></div>` : ''}
 ${!p.lead_source_id || !p.widget_key ? html`<div class="flash err">${icon('alert', 18)}<span>${config.widgetDefaultKey() && !p.widget_key ? 'This company quotes on the shared Ship Guy widget, so its leads aren\'t credited to it. Enter its own CRM lead source and widget key below to track its referrals.' : 'Until a CRM lead source and its widget key are entered below, this company\'s staff can sign in but can\'t quote or see referrals.'}</span></div>` : ''}
 <h2>Logins</h2>
+<p class="muted">The owner can add and manage the rest of their team from their own portal, under My team.</p>
 <table class="stack"><tr><th>Name</th><th>Email</th><th>2-step</th><th>Last sign-in</th><th></th></tr>
-${users.map((u) => html`<tr><td data-l="Name">${u.name} ${u.active ? '' : pill('inactive')}</td><td data-l="Email">${u.email}</td><td data-l="2-step">${u.totp_enabled ? 'On' : 'Off'}</td><td data-l="Last sign-in">${fmtTime(u.last_login_at) || 'never'}</td>
+${users.map((u) => html`<tr><td data-l="Name">${u.name} ${u.is_owner ? pill('approved', 'owner') : ''} ${u.active ? '' : pill('inactive')}</td><td data-l="Email">${u.email}</td><td data-l="2-step">${u.totp_enabled ? 'On' : 'Off'}</td><td data-l="Last sign-in">${fmtTime(u.last_login_at) || 'never'}</td>
 <td>${userButtons(u, `/admin/partners/${p.id}`)}</td></tr>`)}
 ${users.length ? '' : html`<tr><td colspan="5" class="muted">No logins yet. Add one below.</td></tr>`}</table>
 <form method="post" action="/admin/partners/${p.id}/users" class="grid" style="margin-top:14px">
@@ -238,7 +234,12 @@ admin.post('/partners/:id/users', async (req, res) => {
     const email = readEmail(req.body.email, true)!;
     if (await one('SELECT 1 FROM users WHERE email = $1', [email])) throw new InputError('There is already a login with that email.');
     const password = tempPassword();
-    const u = await one(`INSERT INTO users (email, name, role, partner_id, password_hash) VALUES ($1,$2,'partner',$3,$4) RETURNING id`, [email, name, id, await hashPassword(password)]);
+    // The company's first login is its owner: it can add the rest of the team itself.
+    const u = await one(
+      `INSERT INTO users (email, name, role, partner_id, password_hash, is_owner)
+       VALUES ($1,$2,'partner',$3,$4, NOT EXISTS (SELECT 1 FROM users WHERE partner_id = $3 AND is_owner AND active)) RETURNING id`,
+      [email, name, id, await hashPassword(password)],
+    );
     await audit(req.user!.id, 'user.created', 'user', u.id, { email, role: 'partner', partner_id: id }, req.ip);
     await partnerPage(req, res, id, { shown: { email, password } });
   } catch (e) {
@@ -251,6 +252,7 @@ admin.post('/partners/:id/users', async (req, res) => {
 
 function userButtons(u: any, back: string) {
   return html`<div class="row">
+${u.role === 'partner' ? html`<form method="post" action="/admin/users/${u.id}" class="inline"><input type="hidden" name="back" value="${back}"><input type="hidden" name="do" value="${u.is_owner ? 'unowner' : 'owner'}"><button class="secondary">${u.is_owner ? 'Remove owner' : 'Make owner'}</button></form>` : ''}
 <form method="post" action="/admin/users/${u.id}" class="inline"><input type="hidden" name="back" value="${back}"><input type="hidden" name="do" value="reset_password"><button class="secondary">Reset password</button></form>
 ${u.totp_enabled ? html`<form method="post" action="/admin/users/${u.id}" class="inline"><input type="hidden" name="back" value="${back}"><input type="hidden" name="do" value="reset_2fa"><button class="secondary">Reset 2-step</button></form>` : ''}
 <form method="post" action="/admin/users/${u.id}" class="inline"><input type="hidden" name="back" value="${back}"><input type="hidden" name="do" value="${u.active ? 'deactivate' : 'activate'}"><button class="${u.active ? 'danger' : 'secondary'}">${u.active ? 'Turn off' : 'Turn on'}</button></form></div>`;
@@ -263,7 +265,7 @@ async function usersPage(req: Request, res: Response, opts: { error?: string; va
     res,
     'Logins',
     html`<div class="ph"><div><p class="eyebrow">Team</p><h1>Logins</h1><p class="lede">Ship Guy admins and every moving company login. Add a moving company's staff from its own page.</p></div></div>
-${opts.shown ? html`<div class="flash">Temporary password for ${opts.shown.email}: <span class="secret">${opts.shown.password}</span><br>It's shown once. Give it to them by phone or in person.</div>` : ''}
+${opts.shown ? html`<div class="flash"><div>Temporary password for ${opts.shown.email}: <span class="secret">${opts.shown.password}</span><br>It's shown once. Give it to them by phone or in person.</div></div>` : ''}
 <table class="stack"><tr><th>Name</th><th>Email</th><th>Company</th><th>2-step</th><th>Last sign-in</th><th></th></tr>
 ${users.map((u) => html`<tr><td data-l="Name">${u.name} ${u.active ? '' : pill('inactive')}${u.locked_until && new Date(u.locked_until) > new Date() ? html` ${pill('pending', 'locked')}` : ''}</td>
 <td data-l="Email">${u.email}</td><td data-l="Company">${u.partner_id ? html`<a href="/admin/partners/${u.partner_id}">${u.partner_name}</a>` : 'Ship Guy (admin)'}</td><td data-l="2-step">${u.totp_enabled ? 'On' : 'Off'}</td><td data-l="Last sign-in">${fmtTime(u.last_login_at) || 'never'}</td>
@@ -308,6 +310,12 @@ admin.post('/users/:id', async (req, res) => {
       await audit(req.user!.id, 'user.password_reset', 'user', id, null, req.ip);
       return u.partner_id && back !== '/admin/users' ? partnerPage(req, res, u.partner_id, { shown: { email: u.email, password } }) : usersPage(req, res, { shown: { email: u.email, password } });
     }
+    case 'owner':
+    case 'unowner':
+      if (u.role !== 'partner') return res.status(400).send('Not allowed.');
+      await q('UPDATE users SET is_owner = $2 WHERE id = $1', [id, req.body.do === 'owner']);
+      await audit(req.user!.id, `user.${req.body.do === 'owner' ? 'made_owner' : 'removed_owner'}`, 'user', id, null, req.ip);
+      break;
     case 'reset_2fa':
       await q('UPDATE users SET totp_secret_enc = NULL, totp_enabled = false WHERE id = $1', [id]);
       await endAllSessions(id);

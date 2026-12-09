@@ -215,9 +215,50 @@ describe('moving partner portal', () => {
     delete process.env.WIDGET_DEFAULT_KEY;
   });
 
+  it('lets a company owner add and manage its own team, and nobody else', async () => {
+    // Jo was the first login Ship Guy added to Two Men Moving, so Jo is its owner.
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    expect((await jo.get('/quote')).text).toContain('href="/team"');
+    let r = await jo.post('/team', { name: 'Kim Helper', email: 'kim@twomen.test' });
+    expect(r.status).toBe(200);
+    const kimPw = /class="secret">([a-z0-9-]{19})</.exec(r.text)![1];
+    expect(await one(`SELECT role, partner_id, is_owner FROM users WHERE email = 'kim@twomen.test'`)).toEqual({ role: 'partner', partner_id: 1, is_owner: false });
+    expect((await jo.post('/team', { name: 'Dup', email: 'kim@twomen.test' })).status).toBe(400);
+
+    // Kim quotes on the company's key, but can't manage the team.
+    const kim = await signIn('kim@twomen.test', kimPw);
+    expect((await kim.get('/quote')).text).toContain('api_key=abc123def456');
+    expect((await kim.get('/quote')).text).not.toContain('href="/team"');
+    expect((await kim.get('/team')).status).toBe(403);
+    expect((await kim.post('/team', { name: 'X', email: 'x@twomen.test' })).status).toBe(403);
+
+    // Another company's owner can't touch Kim.
+    const kimId = (await one(`SELECT id FROM users WHERE email = 'kim@twomen.test'`)).id;
+    const sam = await signIn('sam@fresh.test');
+    expect((await sam.post(`/team/${kimId}`, { do: 'deactivate' })).status).toBe(404);
+    // Nor can Jo turn off the owner login (themselves).
+    const joId = (await one(`SELECT id FROM users WHERE email = 'jo@twomen.test'`)).id;
+    expect((await jo.post(`/team/${joId}`, { do: 'deactivate' })).status).toBe(404);
+
+    // Jo turns Kim off: Kim is signed out.
+    expect((await jo.post(`/team/${kimId}`, { do: 'deactivate' })).status).toBe(302);
+    expect((await kim.get('/quote')).headers.location).toBe('/login');
+    r = await jo.post(`/team/${kimId}`, { do: 'reset_password' });
+    expect(r.text).toContain('Temporary password');
+  });
+
+  it('keeps a company waiting for approval from adding its team', async () => {
+    process.env.WIDGET_DEFAULT_KEY = 'shared000key';
+    const b = browser();
+    await b.post('/signup', { company: 'Slow Movers', name: 'Sol', phone: '2145550103', email: 'sol@slow.test', city_state: 'Waco, TX', password: PW, password2: PW });
+    expect((await b.get('/team')).text).toContain('once Ship Guy approves');
+    expect((await b.post('/team', { name: 'Y', email: 'y@slow.test' })).status).toBe(400);
+    delete process.env.WIDGET_DEFAULT_KEY;
+  });
+
   it('records changes in the audit log', async () => {
     const rows = await q(`SELECT action FROM audit_log ORDER BY id`);
     const actions = rows.map((r) => r.action);
-    expect(actions).toEqual(expect.arrayContaining(['partner.created', 'user.created', 'partner.deactivated', 'login', 'partner.signed_up', 'partner.approved']));
+    expect(actions).toEqual(expect.arrayContaining(['partner.created', 'user.created', 'partner.deactivated', 'login', 'partner.signed_up', 'partner.approved', 'team.member_added', 'team.member_deactivated']));
   });
 });

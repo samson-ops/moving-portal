@@ -38,5 +38,6 @@ export const NAV_ICON: Record<string, string> = {
   '/admin/audit': 'shield',
   '/quote': 'car',
   '/quotes': 'list',
+  '/team': 'users',
   '/account': 'user',
 };
