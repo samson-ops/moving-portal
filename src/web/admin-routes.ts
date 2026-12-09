@@ -6,11 +6,11 @@ import { one, q } from '../db.js';
 import { crmConfigured, referralsFor, summarize, type Referral } from '../referrals.js';
 import { email as readEmail, InputError, optInt, optStr, required, website, widgetKey } from '../validate.js';
 import { config } from '../config.js';
-import { keyFor, widgetSrc } from '../widget.js';
+import { keyFor, quotePageCsp, widgetOrigin, widgetSrc } from '../widget.js';
 import { fmtTime, money, pill } from './html.js';
 import { endAllSessions, hashPassword, requireUser } from './auth.js';
 import { referralsTable, sinceDate } from './partner-routes.js';
-import { emptyState, html, icon, intParam, kpi, render, val } from './ui.js';
+import { emptyState, html, icon, intParam, kpi, raw, render, sel, val } from './ui.js';
 
 export const admin = Router();
 admin.use(requireUser('admin'));
@@ -63,6 +63,34 @@ ${recentSignups.map((s) => html`<tr><td data-l="Signed up" class="nowrap">${fmtT
 ${stats.map(({ p, s, err }) => html`<tr><td data-l="Company"><a href="/admin/partners/${p.id}"><b>${p.name}</b></a></td><td data-l="Setup">${setupState(p)}</td><td class="num">${p.logins}</td>
 ${s ? html`<td class="num">${s.total}</td><td class="num">${s.booked}</td><td class="num">${s.delivered}</td><td class="num">${dollars(s.bookedValue)}</td>` : html`<td colspan="4" class="muted">${err ? 'CRM unavailable' : 'No lead source linked'}</td>`}</tr>`)}
 ${partners.length ? '' : html`<tr><td colspan="7" class="empty-cell">${emptyState('building', 'No moving companies yet', 'Add your first referral partner to give them a login.', ['/admin/partners/new', 'Add a moving company'])}</td></tr>`}</table>`,
+  );
+});
+
+// ---------- Pricing: the quote widget exactly as a moving company sees it ----------
+
+admin.get('/pricing', async (req, res) => {
+  const partners = await q(`SELECT id, name, widget_key FROM partners WHERE active AND approved ORDER BY name`);
+  const pick = intParam(req.query.partner);
+  const chosen = pick ? partners.find((p) => p.id === pick) : null;
+  const key = chosen ? keyFor(chosen) : config.widgetDefaultKey() || null;
+  const whose = chosen ? (chosen.widget_key ? `${chosen.name}'s own lead source` : 'the shared Ship Guy key (this company has no key of its own yet)') : 'the shared Ship Guy key';
+  const picker = html`<form class="filters" method="get" action="/admin/pricing"><label for="pp" class="muted" style="margin:0">See it as</label>
+<select id="pp" name="partner"><option value="">Shared Ship Guy key</option>${partners.map((p) => html`<option value="${p.id}"${sel(pick, String(p.id))}>${p.name}</option>`)}</select><button class="secondary">Show</button></form>`;
+  if (!key) {
+    return render(req, res, 'Pricing', html`<div class="ph"><div><p class="eyebrow">Pricing</p><h1>Quote widget</h1></div></div>${picker}
+${emptyState('dollar', 'No widget key to show', 'Set WIDGET_DEFAULT_KEY in Render, or pick a moving company that has its own widget key.')}`, { active: '/admin/pricing' });
+  }
+  res.set('Content-Security-Policy', quotePageCsp());
+  render(
+    req,
+    res,
+    'Pricing',
+    html`<div class="ph"><div><p class="eyebrow">Pricing</p><h1>Quote widget</h1>
+<p class="lede">Exactly what a moving company sees on its Get a quote page, on ${whose}.</p></div></div>
+${picker}
+<div class="flash err">${icon('alert', 18)}<span>This is the live widget. A quote you complete here creates a real lead in the CRM under ${chosen?.widget_key ? `${chosen.name}'s lead source` : 'the shared lead source'}. Use a test name if you're only checking prices.</span></div>
+<div class="quote-wrap"><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>`,
+    { active: '/admin/pricing', head: raw('<script src="/assets/widget-resize.js" defer></script>') },
   );
 });
 

@@ -10,6 +10,7 @@ export type { Raw };
 const NAV: Record<'admin' | 'partner', [string, string][]> = {
   admin: [
     ['/admin', 'Dashboard'],
+    ['/admin/pricing', 'Pricing'],
     ['/admin/partners', 'Moving companies'],
     ['/admin/users', 'Logins'],
     ['/admin/audit', 'Audit log'],

@@ -256,6 +256,20 @@ describe('moving partner portal', () => {
     delete process.env.WIDGET_DEFAULT_KEY;
   });
 
+  it('gives admins a Pricing tab with the widget as each company sees it', async () => {
+    process.env.WIDGET_DEFAULT_KEY = 'shared000key';
+    let r = await admin.get('/admin/pricing');
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('api_key=shared000key');
+    expect(r.headers['content-security-policy']).toContain('frame-src https://widget.berocker.com');
+    r = await admin.get('/admin/pricing?partner=1');
+    expect(r.text).toContain('api_key=abc123def456');
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    expect((await jo.get('/admin/pricing')).status).toBe(403);
+    delete process.env.WIDGET_DEFAULT_KEY;
+    expect((await admin.get('/admin/pricing')).text).toContain('No widget key to show');
+  });
+
   it('records changes in the audit log', async () => {
     const rows = await q(`SELECT action FROM audit_log ORDER BY id`);
     const actions = rows.map((r) => r.action);

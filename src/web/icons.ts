@@ -33,6 +33,7 @@ export function icon(name: keyof typeof P | string, size = 18, cls = ''): Raw {
 /** Which icon goes with each menu link. */
 export const NAV_ICON: Record<string, string> = {
   '/admin': 'home',
+  '/admin/pricing': 'dollar',
   '/admin/partners': 'building',
   '/admin/users': 'users',
   '/admin/audit': 'shield',
