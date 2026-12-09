@@ -52,6 +52,16 @@ services:
       # Shown to moving companies on the quote page.
       - key: SUPPORT_PHONE
         sync: false
+      # Email alerts to moving companies, sent through resend.com. Leave empty to send none.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: "Ship Guy Partners <partners@shipguy.com>"
+      - key: PUBLIC_URL
+        value: https://moving.shipguy.com
+      # Referral fees earned (dollars) after which a company must give its W-9 before it can be paid.
+      - key: W9_THRESHOLD
+        value: "1000"
 
 databases:
   - name: moving-portal-db

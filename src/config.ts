@@ -43,4 +43,13 @@ export const config = {
   signupApproval: () => env('SIGNUP_APPROVAL', 'true') !== 'false',
   /** Ship Guy's phone number, shown to partners for help with a quote. */
   supportPhone: () => env('SUPPORT_PHONE', ''),
+  /** Email alerts to moving companies, sent through Resend (resend.com). Off while RESEND_API_KEY is empty. */
+  resendApiKey: () => env('RESEND_API_KEY', ''),
+  mailFrom: () => env('MAIL_FROM', 'Ship Guy Partners <partners@shipguy.com>'),
+  /** The portal's own address, for links in emails and on flyers. */
+  publicUrl: () => env('PUBLIC_URL', 'https://moving.shipguy.com').replace(/\/$/, ''),
+  /** How often (minutes) to look for shipment milestones to email about. 0 turns the check off. */
+  alertMinutes: () => Number(env('ALERT_MINUTES', '10')),
+  /** Earned referral fees, in dollars, after which a company must give its W-9 before it can be paid. */
+  w9ThresholdCents: () => Math.round(Number(env('W9_THRESHOLD', '1000')) * 100),
 };

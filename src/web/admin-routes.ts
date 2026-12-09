@@ -22,12 +22,13 @@ const dollars = (n: number) => money(n * 100).replace(/\.00$/, '');
 async function partnerStats(partners: any[]) {
   return Promise.all(
     partners.map(async (p) => {
-      if (!p.lead_source_id || !crmConfigured()) return { p, s: null, err: false };
+      if (!p.lead_source_id || !crmConfigured()) return { p, s: null, rows: [] as Referral[], err: false };
       try {
-        return { p, s: summarize(await referralsFor(p.lead_source_id, sinceDate(12))), err: false };
+        const rows = await referralsFor(p.lead_source_id, sinceDate(12));
+        return { p, s: summarize(rows), rows, err: false };
       } catch (e) {
         console.error('[referrals]', p.id, e);
-        return { p, s: null, err: true };
+        return { p, s: null, rows: [] as Referral[], err: true };
       }
     }),
   );
@@ -36,11 +37,31 @@ async function partnerStats(partners: any[]) {
 const setupState = (p: any) =>
   !p.active ? pill('inactive', 'off') : !p.approved ? pill('submitted', 'awaiting approval') : p.lead_source_id && p.widget_key ? pill('active', 'live') : keyFor(p) ? pill('pending', 'shared key') : pill('pending', 'needs setup');
 
+/** This month, per company: quotes (CRM leads plus portal quotes that never reached the CRM), shipments paid for, conversion, fees earned. */
+async function leaderboard(stats: { p: any; rows: Referral[] }[]) {
+  const start = new Date(new Date().toLocaleString('en-US', { timeZone: config.businessTz() }));
+  start.setDate(1);
+  start.setHours(0, 0, 0, 0);
+  const since = start.getTime();
+  const local = await q(`SELECT partner_id, count(*)::int AS n FROM quotes WHERE partner_id IS NOT NULL AND crm_lead_id IS NULL AND created_at >= date_trunc('month', now() AT TIME ZONE $1) AT TIME ZONE $1 GROUP BY partner_id`, [config.businessTz()]);
+  const fees = await q(`SELECT partner_id, coalesce(sum(fee_cents), 0)::int AS c FROM referral_fees WHERE status <> 'void' AND earned_at >= date_trunc('month', now() AT TIME ZONE $1) AT TIME ZONE $1 GROUP BY partner_id`, [config.businessTz()]);
+  return stats
+    .map(({ p, rows }) => {
+      const quotes = rows.filter((r) => Date.parse(r.created_at) >= since).length + (local.find((l) => l.partner_id === p.id)?.n ?? 0);
+      const paid = rows.filter((r) => r.paid_at && Date.parse(r.paid_at) >= since && r.stage !== 'lost');
+      return { p, quotes, booked: paid.length, value: paid.reduce((a, r) => a + (r.price ?? 0), 0), fees: fees.find((f) => f.partner_id === p.id)?.c ?? 0 };
+    })
+    .filter((r) => r.quotes || r.booked)
+    .sort((a, b) => b.booked - a.booked || b.value - a.value || b.quotes - a.quotes);
+}
+
 admin.get('/', async (req, res) => {
   const partners = await q(`SELECT p.*, (SELECT count(*) FROM users u WHERE u.partner_id = p.id AND u.active) AS logins FROM partners p WHERE p.active ORDER BY p.name`);
   const stats = await partnerStats(partners.filter((p) => p.approved));
   const waiting = partners.filter((p) => !p.approved);
   const recentSignups = await q(`SELECT id, name, contact_name, contact_phone, city_state, moves_per_month, approved, created_at FROM partners WHERE self_signup AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 10`);
+  const board = await leaderboard(stats);
+  const month = new Date().toLocaleDateString('en-US', { timeZone: config.businessTz(), month: 'long' });
   const tot = stats.reduce((a, x) => (x.s ? { total: a.total + x.s.total, booked: a.booked + x.s.booked, delivered: a.delivered + x.s.delivered, value: a.value + x.s.bookedValue } : a), { total: 0, booked: 0, delivered: 0, value: 0 });
   render(
     req,
@@ -59,6 +80,10 @@ ${recentSignups.length ? html`<h2>New sign-ups</h2>
 <table class="stack"><tr><th>Signed up</th><th>Company</th><th>Contact</th><th>Where</th><th>Moves / month</th><th></th></tr>
 ${recentSignups.map((s) => html`<tr><td data-l="Signed up" class="nowrap">${fmtTime(s.created_at)}</td><td data-l="Company"><a href="/admin/partners/${s.id}"><b>${s.name}</b></a></td><td data-l="Contact">${s.contact_name}<div class="muted">${s.contact_phone}</div></td><td data-l="Where">${s.city_state ?? ''}</td><td data-l="Moves">${s.moves_per_month ?? ''}</td>
 <td>${s.approved ? pill('active', 'approved') : html`<form method="post" action="/admin/partners/${s.id}/approve" class="inline"><button>Approve</button></form>`}</td></tr>`)}</table>` : ''}
+<h2>Top moving companies in ${month}</h2>
+${board.length ? html`<div class="tw"><table class="stack"><tr><th>#</th><th>Company</th><th class="num">Quotes</th><th class="num">Booked</th><th class="num">Conversion</th><th class="num">Booked value</th><th class="num">Fees earned</th></tr>
+${board.map((r, i) => html`<tr><td data-l="#"><span class="rank r${i + 1}">${i + 1}</span></td><td data-l="Company"><a href="/admin/partners/${r.p.id}"><b>${r.p.name}</b></a></td><td class="num">${r.quotes}</td><td class="num"><b>${r.booked}</b></td>
+<td class="num">${r.quotes ? `${Math.round((r.booked / r.quotes) * 100)}%` : '–'}</td><td class="num">${dollars(r.value)}</td><td class="num">${money(r.fees)}</td></tr>`)}</table></div>` : html`<p class="muted">No quotes from moving companies yet this month.</p>`}
 <h2>By moving company</h2>
 <table class="stack"><tr><th>Company</th><th>Setup</th><th class="num">Logins</th><th class="num">Quotes</th><th class="num">Booked</th><th class="num">Delivered</th><th class="num">Booked value</th></tr>
 ${stats.map(({ p, s, err }) => html`<tr><td data-l="Company"><a href="/admin/partners/${p.id}"><b>${p.name}</b></a></td><td data-l="Setup">${setupState(p)}</td><td class="num">${p.logins}</td>
@@ -277,8 +302,9 @@ admin.post('/partners/:id/users', async (req, res) => {
     const password = tempPassword();
     // The company's first login is its owner: it can add the rest of the team itself.
     const u = await one(
-      `INSERT INTO users (email, name, role, partner_id, password_hash, is_owner)
-       VALUES ($1,$2,'partner',$3,$4, NOT EXISTS (SELECT 1 FROM users WHERE partner_id = $3 AND is_owner AND active)) RETURNING id`,
+      `WITH o AS (SELECT NOT EXISTS (SELECT 1 FROM users WHERE partner_id = $3 AND is_owner AND active) AS first)
+       INSERT INTO users (email, name, role, partner_id, password_hash, is_owner, email_alerts)
+       SELECT $1,$2,'partner',$3,$4, o.first, o.first FROM o RETURNING id`,
       [email, name, id, await hashPassword(password)],
     );
     await audit(req.user!.id, 'user.created', 'user', u.id, { email, role: 'partner', partner_id: id }, req.ip);

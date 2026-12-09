@@ -21,6 +21,7 @@ const NAV: Record<'admin' | 'partner', [string, string][]> = {
     ['/quote', 'Get a quote'],
     ['/quotes', 'My referrals'],
     ['/earnings', 'Earnings'],
+    ['/marketing', 'Marketing'],
     ['/team', 'My team'],
     ['/account', 'My account'],
   ],
@@ -37,6 +38,9 @@ const FLASH: Record<string, string> = {
   member_updated: 'Team member updated.',
   password_changed: 'Password changed.',
   mfa_on: '2-step sign-in is on.',
+  alerts_saved: 'Email alert setting saved.',
+  w9_saved: 'W-9 saved. Thank you!',
+  payout_saved: 'Payout details saved.',
   fees_paid: 'Payment recorded. Those fees are marked paid.',
 };
 

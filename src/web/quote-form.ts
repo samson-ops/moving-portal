@@ -15,11 +15,18 @@ const opt = (name: string, value: string, title: string, sub: string, checked = 
   html`<label class="qf-opt"><input type="radio" name="${name}" value="${value}"${checked ? raw(' checked') : ''}><span><b>${title}</b><small>${sub}</small></span></label>`;
 
 /** apiBase: where the form's calls go (/quote/api, with ?partner= for an admin). */
-export function quoteForm(opts: { apiQuery?: string; partnerName?: string; contact?: { name?: string; phone?: string; email?: string } }): Raw {
+export function quoteForm(opts: {
+  apiQuery?: string;
+  partnerName?: string;
+  contact?: { name?: string; phone?: string; email?: string };
+  /** A moving company's public quote page: no contact details asked, the mover books it. */
+  public?: { api: string; mover: string; bookNote: string };
+}): Raw {
   const ct = opts.contact ?? {};
-  return html`<div class="qf" id="qf" data-q="${opts.apiQuery ?? ''}">
-<div class="qf-head"><div><b>Instant car shipping quote</b><span>Live pricing from Ship Guy${opts.partnerName ? html` · credited to ${opts.partnerName}` : ''}</span></div><span class="live">Live pricing</span></div>
-<ol class="qf-steps"><li class="on" data-s="0"><i>1</i>Route</li><li data-s="1"><i>2</i>Vehicle</li><li data-s="2"><i>3</i>Your details</li></ol>
+  const pub = opts.public;
+  return html`<div class="qf" id="qf" data-q="${opts.apiQuery ?? ''}"${pub ? html` data-api="${pub.api}" data-public="1" data-public-note="${pub.bookNote}"` : ''}>
+<div class="qf-head"><div><b>Instant car shipping quote</b><span>${pub ? html`Live pricing from Ship Guy for ${pub.mover} customers` : html`Live pricing from Ship Guy${opts.partnerName ? html` · credited to ${opts.partnerName}` : ''}`}</span></div><span class="live">Live pricing</span></div>
+<ol class="qf-steps"><li class="on" data-s="0"><i>1</i>Route</li><li data-s="1"><i>2</i>Vehicle</li><li data-s="2"><i>3</i>${pub ? 'Your price' : 'Your details'}</li></ol>
 <form id="qf-form" novalidate>
 <section class="qf-panel on" data-p="0">
 <div class="qf-two"><div class="qf-field"><label for="qf-from">Pickup ZIP</label><div class="qf-inp">${icon('home', 18)}<input id="qf-from" name="origin_zip" inputmode="numeric" maxlength="5" placeholder="e.g. 33101" required data-zip></div></div>
@@ -37,13 +44,17 @@ export function quoteForm(opts: { apiQuery?: string; partnerName?: string; conta
 <div class="qf-nav"><button type="button" class="qf-ghost" data-back>Back</button><button type="button" class="qf-btn" data-next>Continue ${icon('arrow', 16)}</button></div>
 </section>
 <section class="qf-panel" data-p="2">
-<p class="qf-hint">Ship Guy works with you on this shipment and never contacts your customer. These are your details, so our team knows who to call.</p>
+${pub ? html`<p class="qf-hint">Your price is ready in a few seconds. ${pub.mover} will help you book it. No one will call or text you from this form.</p>
+<div class="qf-field"><label for="qf-ref">Your name <small>(optional, so ${pub.mover} knows it's you)</small></label><div class="qf-inp">${icon('user', 18)}<input id="qf-ref" name="customer_ref" autocomplete="name" maxlength="120"></div></div>
+<div class="hp" aria-hidden="true"><label for="qf-fax">Leave this empty</label><input id="qf-fax" name="fax" tabindex="-1" autocomplete="off"></div>
+<div class="qf-nav"><button type="button" class="qf-ghost" data-back>Back</button><button type="submit" class="qf-btn qf-go">Show my price ${icon('dollar', 16)}</button></div>
+</section>` : html`<p class="qf-hint">Ship Guy works with you on this shipment and never contacts your customer. These are your details, so our team knows who to call.</p>
 <div class="qf-field"><label for="qf-ref">Customer name or job # <small>(optional, for your records)</small></label><div class="qf-inp">${icon('list', 18)}<input id="qf-ref" name="customer_ref" autocomplete="off" maxlength="120"></div></div>
 <div class="qf-field"><label for="qf-name">Your name</label><div class="qf-inp">${icon('user', 18)}<input id="qf-name" name="contact_name" autocomplete="name" required value="${ct.name ?? ''}"></div></div>
 <div class="qf-two"><div class="qf-field"><label for="qf-phone">Your phone</label><div class="qf-inp">${icon('send', 18)}<input id="qf-phone" name="phone" type="tel" autocomplete="tel" required value="${ct.phone ?? ''}"></div></div>
 <div class="qf-field"><label for="qf-email">Your email</label><div class="qf-inp"><input id="qf-email" name="email" type="email" autocomplete="email" required value="${ct.email ?? ''}"></div></div></div>
 <div class="qf-nav"><button type="button" class="qf-ghost" data-back>Back</button><button type="submit" class="qf-btn qf-go">Get instant quote ${icon('dollar', 16)}</button></div>
-</section>
+</section>`}
 <p class="qf-err" id="qf-err" role="alert"></p>
 </form>
 <div class="qf-result" id="qf-result" hidden>

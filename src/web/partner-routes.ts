@@ -73,12 +73,29 @@ ${rows.map((r) => {
 
 const STAGES = ['all', 'quoting', 'booked', 'shipping', 'closed', 'lost'] as const;
 
+/** Where a shipment is: booked, carrier assigned, picked up, delivered, with the date of the latest step. */
+export function tracker(r: Referral) {
+  if (r.stage === 'lost') return html`<span class="muted">Not booked</span>`;
+  const steps: [string, string | null][] = [
+    ['Booked', r.paid_at ?? (r.booked ? r.created_at : null)],
+    ['Carrier assigned', r.dispatched_at],
+    ['Picked up', r.picked_up_at],
+    ['Delivered', r.delivered_at],
+  ];
+  let last = -1;
+  steps.forEach(([, at], i) => { if (at || (i < 3 && steps.slice(i + 1).some(([, a]) => a))) last = i; });
+  const caption = last < 0
+    ? (r.pickup_date ? html`Quoted · pickup ${fmtDate(r.pickup_date)}` : html`Quoted`)
+    : html`${steps[last][0]}${steps[last][1] ? ` ${fmtDate(steps[last][1])}` : ''}${last < 2 && r.pickup_date ? html`<span class="muted"> · pickup ${fmtDate(r.pickup_date)}</span>` : ''}`;
+  return html`<div class="trk" title="${steps.map(([l, at]) => `${l}: ${at ? fmtDate(at) : '-'}`).join(' · ')}">${steps.map(([l], i) => html`<i class="${i <= last ? 'on' : ''}${i === last ? ' cur' : ''}" aria-label="${l}"></i>`)}</div><div class="trk-t">${caption}</div>`;
+}
+
 export function referralsTable(rows: Referral[], tz = config.businessTz()) {
   const created = (t: string) => (t ? new Date(t).toLocaleDateString('en-US', { timeZone: tz, month: 'short', day: 'numeric', year: 'numeric' }) : '');
-  return html`<table class="stack"><tr><th>Quoted</th><th>Lead #</th><th>Customer</th><th>Route</th><th>Vehicle</th><th>Pickup</th><th>Status</th><th class="num">Price</th></tr>
+  return html`<table class="stack"><tr><th>Quoted</th><th>Lead #</th><th>Customer</th><th>Route</th><th>Vehicle</th><th>Progress</th><th>Status</th><th class="num">Price</th></tr>
 ${rows.map((r) => html`<tr><td data-l="Quoted" class="nowrap">${created(r.created_at)}</td><td data-l="Lead #"><b>${r.lead_number}</b></td><td data-l="Customer">${r.customer}</td>
 <td data-l="Route">${r.route}</td><td data-l="Vehicle">${r.vehicles}${r.vehicles_count > 1 ? html` <span class="muted">(${r.vehicles_count})</span>` : ''}<div class="muted">${r.trailer}</div></td>
-<td data-l="Pickup" class="nowrap">${r.delivered_at ? html`Delivered ${fmtDate(r.delivered_at)}` : r.picked_up_at ? html`Picked up ${fmtDate(r.picked_up_at)}` : fmtDate(r.pickup_date)}</td>
+<td data-l="Progress">${tracker(r)}</td>
 <td data-l="Status"><span class="pill st-${r.stage}">${STAGE_LABEL[r.stage] ?? r.status}</span></td>
 <td class="num">${r.price !== null ? money(r.price * 100).replace(/\.00$/, '') : ''}${r.booked ? '' : html`<div class="muted">quote</div>`}</td></tr>`)}
 </table>`;

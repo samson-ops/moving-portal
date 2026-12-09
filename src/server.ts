@@ -11,6 +11,9 @@ import { partner } from './web/partner-routes.js';
 import { team } from './web/team-routes.js';
 import { quoteApi } from './web/quote-api-routes.js';
 import { fees } from './web/fee-routes.js';
+import { share } from './web/share-routes.js';
+import { w9 } from './web/w9-routes.js';
+import { startAlerts } from './alerts.js';
 import { admin } from './web/admin-routes.js';
 
 export function createApp() {
@@ -49,11 +52,14 @@ export function createApp() {
   });
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use('/quote/api', express.json({ limit: '20kb' }));
+  app.use('/q', express.json({ limit: '20kb' }));
   app.use(cookieParser());
   app.use(sameOrigin);
   app.use(loadUser);
   app.use(sessionRoutes);
   app.use(signup);
+  app.use(share);
+  app.use(w9);
   app.use(fees);
   app.use('/admin', admin);
   app.use(quoteApi);
@@ -71,4 +77,5 @@ export function createApp() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   createApp().listen(config.port(), () => console.log(`[moving-portal] listening on :${config.port()}`));
+  startAlerts();
 }

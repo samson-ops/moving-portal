@@ -3,7 +3,8 @@
   var root = document.getElementById('qf');
   if (!root) return;
   var q = root.getAttribute('data-q') || '';
-  var api = function (p) { return '/quote/api' + p + (q ? (p.indexOf('?') >= 0 ? '&' : '?') + q : ''); };
+  var base = root.getAttribute('data-api') || '/quote/api', pub = root.hasAttribute('data-public');
+  var api = function (p) { return base + p + (q ? (p.indexOf('?') >= 0 ? '&' : '?') + q : ''); };
   var form = document.getElementById('qf-form');
   var panels = [].slice.call(root.querySelectorAll('.qf-panel'));
   var steps = [].slice.call(root.querySelectorAll('.qf-steps li'));
@@ -84,6 +85,13 @@
     else if (s.state === 'manual') { eb.textContent = 'Custom quote'; price.textContent = 'A specialist will call'; price.classList.add('soft'); note.textContent = 'This vehicle needs a custom price. A Ship Guy agent will call you shortly.'; }
     else if (s.state === 'failed') { eb.textContent = 'Almost there'; price.textContent = 'Call for price'; price.classList.add('soft'); note.textContent = 'We could not price this online. A Ship Guy agent will call you to price it.'; }
     else { eb.textContent = 'Quote ready'; price.textContent = 'See booking page'; price.classList.add('soft'); note.textContent = 'The price is taking longer than usual. Open the booking page to see it.'; }
+    if (pub) {
+      if (s.state === 'priced') eb.textContent = 'Your price';
+      note.textContent = root.getAttribute('data-public-note') || '';
+      if (s.state !== 'priced') { eb.textContent = 'Your quote'; price.textContent = 'Custom quote'; price.classList.add('soft'); }
+      ['qf-book', 'qf-copy'].forEach(function (id) { $(id).hidden = true; });
+      return;
+    }
     var link = s.bookingLink;
     ['qf-book', 'qf-copy'].forEach(function (id) { $(id).hidden = !link; });
     if (link) {

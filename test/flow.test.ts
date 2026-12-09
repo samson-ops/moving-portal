@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, migrate, one, q } from '../src/db.js';
 import { setReader, toReferral } from '../src/referrals.js';
 import { setFetch } from '../src/lead-api.js';
+import { setMailer } from '../src/mail.js';
+import { runAlerts } from '../src/alerts.js';
 import { createApp } from '../src/server.js';
 import { hashPassword } from '../src/web/auth.js';
 
@@ -64,7 +66,7 @@ const FAKE = [
 
 beforeAll(async () => {
   await migrate();
-  await q('TRUNCATE referral_fees, referral_payouts, quotes, audit_log, sessions, users, partners RESTART IDENTITY CASCADE');
+  await q('TRUNCATE referral_events, referral_fees, referral_payouts, quotes, audit_log, sessions, users, partners RESTART IDENTITY CASCADE');
   await q(`INSERT INTO users (email, name, role, password_hash) VALUES ('boss@shipguy.test', 'Boss', 'admin', $1)`, [await hashPassword(PW)]);
   setReader(async (sourceId) => FAKE.filter((l) => l._source === sourceId));
   server = createApp().listen(0);
@@ -369,6 +371,124 @@ describe('moving partner portal', () => {
     expect(e.text).not.toContain('Mark selected fees paid');
     expect((await jo.post('/admin/fees/1/pay', { paid_on: '2026-12-09', fee: String(f7.id) })).status).toBe(403);
     FAKE.splice(FAKE.length - added.length, added.length);
+  });
+
+  it('emails movers about shipment milestones once, and about fee payments', async () => {
+    const sent: { to: string[]; subject: string }[] = [];
+    setMailer(async (m) => { sent.push({ to: m.to, subject: m.subject }); });
+    const now = new Date().toISOString();
+    const added = [
+      lead(21, 101, { stage: 'shipping', status: 'picked_up', contracted_total_price: 1000, paid_at: now, dispatched_at: now, picked_up_at: now, customer_paid_total: 200 }),
+      lead(22, 101, { stage: 'closed', status: 'delivered', contracted_total_price: 900, paid_at: '2026-01-02T00:00:00Z', delivered_at: '2026-01-09T00:00:00Z', customer_paid_total: 200 }),
+    ];
+    FAKE.push(...added);
+    await q(`UPDATE users SET email_alerts = (email = 'jo@twomen.test') WHERE partner_id = 1`);
+    const r1 = await runAlerts();
+    expect(r1.sent).toBe(3); // lead 21: booked, carrier assigned, picked up. Lead 22 is old news.
+    expect(sent.every((m) => m.to.join() === 'jo@twomen.test')).toBe(true);
+    expect(sent.map((m) => m.subject)).toContain('Pat Customer21 was picked up · Miami, FL → New York, NY');
+    expect((await runAlerts()).sent).toBe(0);
+    // The tracker shows where each shipment is.
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    const page = await jo.get('/quotes');
+    expect(page.text).toContain('class="trk"');
+    expect(page.text).toContain('Picked up ');
+    // Alerts can be switched off.
+    await jo.post('/account/alerts', {});
+    expect((await one(`SELECT email_alerts FROM users WHERE email = 'jo@twomen.test'`)).email_alerts).toBe(false);
+    await jo.post('/account/alerts', { email_alerts: 'yes' });
+    // A fee payment is emailed too.
+    sent.length = 0;
+    const f = await one(`SELECT id FROM referral_fees WHERE lead_number = 21`);
+    await admin.post('/admin/fees/1/pay', { paid_on: '2026-12-09', method: 'Zelle', fee: String(f.id) });
+    expect(sent.map((m) => m.subject)).toEqual(['Ship Guy sent you $75.00 in referral fees']);
+    FAKE.splice(FAKE.length - added.length, added.length);
+    setMailer(null);
+  });
+
+  it('gives each mover a public quote link that never collects the customer\'s contact details', async () => {
+    process.env.QUOTE_MODE = 'form';
+    const calls: { url: string; body?: any }[] = [];
+    setFetch((async (url: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ url: String(url), body });
+      const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
+      if (String(url).endsWith('/save')) return json({ id: 'L900', bookingLink: 'https://app.shipguy.com/book/zz' });
+      if (String(url).endsWith('/L900/booking-status')) return json({ priceReady: true, price: 990, bookingLink: 'https://app.shipguy.com/book/zz' });
+      return json({});
+    }) as typeof fetch);
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    expect((await jo.get('/marketing')).text).toContain('Add your company phone and email');
+    await q(`UPDATE partners SET contact_name = 'Jo Mover', contact_phone = '(305) 555-0100', contact_email = 'office@twomen.test' WHERE id = 1`);
+    await jo.post('/marketing/link', { on: 'yes' });
+    const { share_slug: slug, share_enabled } = await one('SELECT share_slug, share_enabled FROM partners WHERE id = 1');
+    expect(share_enabled).toBe(true);
+    const mk = await jo.get('/marketing');
+    expect(mk.text).toContain(`/q/${slug}`);
+    expect(mk.text).toContain('<svg'); // QR code
+    expect((await jo.get('/marketing/flyer')).text).toContain('ship your car too.');
+    expect((await request(base).get(`/badge/${slug}.svg`)).headers['content-type']).toContain('image/svg+xml');
+
+    const pub = await request(base).get(`/q/${slug}`);
+    expect(pub.status).toBe(200);
+    expect(pub.text).toContain('data-public="1"');
+    expect(pub.text).not.toContain('Your phone');
+    const form = { origin_zip: '33101', destination_zip: '10001', timeframe: 'asap', transport: 'open', year: '2023', make: 'Toyota', model: 'Camry', operable: 'yes', customer_ref: 'Dana' };
+    expect((await request(base).post(`/q/${slug}/api/save`).set('Origin', base).send({ ...form, fax: 'bot' })).status).toBe(400);
+    const r = await request(base).post(`/q/${slug}/api/save`).set('Origin', base).send(form);
+    expect(r.status).toBe(200);
+    const saved = calls.find((c) => c.url.endsWith('/save'))!;
+    expect(saved.url).toContain('/lead/abc123def456/save');
+    expect(saved.body).toMatchObject({ first_name: 'Jo', last_name: 'Mover', phone: '(305) 555-0100', email: 'office@twomen.test' });
+    expect(saved.body.customer_comments).toContain('do not contact the end customer');
+    const [qid] = String(r.body.quote_id).split('-');
+    expect((await request(base).get(`/q/${slug}/api/status/${qid}-wrongtoken`)).status).toBe(404);
+    expect((await request(base).get(`/q/${slug}/api/status/${r.body.quote_id}`)).body).toEqual({ state: 'priced', price: 990, bookingLink: null });
+    expect((await jo.get('/quotes')).text).toContain('Dana (quote link)');
+    // Only the owner switches it; switched off, the page is gone.
+    await jo.post('/marketing/link', { on: 'no' });
+    expect((await request(base).get(`/q/${slug}`)).status).toBe(404);
+    setFetch(fetch);
+    process.env.QUOTE_MODE = 'widget';
+  });
+
+  it('asks for a W-9 only after $1,000 is earned, then holds payments until it is on file', async () => {
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    expect((await jo.get('/earnings/w9')).headers.location).toBe('/earnings');
+    expect((await jo.get('/earnings')).text).not.toContain('Add your W-9');
+    for (let n = 30; n < 44; n++) {
+      await q(`INSERT INTO referral_fees (partner_id, lead_number, customer, route, fee_cents, earned_at) VALUES (1, $1, 'X', 'A → B', 7500, now())`, [n]);
+    }
+    expect((await jo.get('/earnings')).text).toContain('Add your W-9');
+    const owed = await q(`SELECT id FROM referral_fees WHERE partner_id = 1 AND status = 'owed'`);
+    const blocked = await admin.post('/admin/fees/1/pay', { paid_on: '2026-12-09', method: 'ACH', fee: String(owed[0].id) });
+    expect(blocked.status).toBe(400);
+    expect(blocked.text).toContain('W-9 on file');
+    expect((await admin.get('/admin/fees/1')).text).toContain('payments are on hold');
+
+    const w9 = { legal_name: 'Two Men Moving LLC', tax_class: 'C corporation', tin_type: 'ein', tin: '12-345678', address: '1 Main St\nMiami, FL 33101', certify: 'yes', signed_name: 'Jo Mover' };
+    expect((await jo.post('/earnings/w9', w9)).text).toContain('9 digits');
+    expect((await jo.post('/earnings/w9', { ...w9, tin: '12-3456789', certify: '' })).text).toContain('certification');
+    expect((await jo.post('/earnings/w9', { ...w9, tin: '12-3456789' })).headers.location).toBe('/earnings?ok=w9_saved');
+    const p = await one('SELECT w9_tin_enc, w9_tin_last4 FROM partners WHERE id = 1');
+    expect(p.w9_tin_last4).toBe('6789');
+    expect(p.w9_tin_enc).not.toContain('123456789');
+
+    expect((await jo.post('/earnings/payout', { method: 'ACH', ach_name: 'Two Men Moving', ach_routing: '021000022', ach_account: '99887766' })).text).toContain('That routing number');
+    await jo.post('/earnings/payout', { method: 'ACH', ach_name: 'Two Men Moving', ach_routing: '021000021', ach_account: '99887766' });
+    expect((await one('SELECT payout_summary FROM partners WHERE id = 1')).payout_summary).toBe('ACH to checking account ending 7766');
+    const page = await admin.get('/admin/fees/1');
+    expect(page.text).toContain('99887766');
+    expect(page.text).toContain('Record a payment');
+    expect((await admin.post('/admin/fees/1/pay', { paid_on: '2026-12-09', method: 'ACH', fee: String(owed[0].id) })).status).toBe(302);
+    const csv = await admin.get('/admin/fees/1099.csv?year=2026');
+    expect(csv.text).toContain('Two Men Moving LLC');
+    expect(csv.text).toContain('123456789');
+    // Statements and the leaderboard.
+    const st = await jo.get('/earnings/statement?month=2026-12');
+    expect(st.text).toContain('Referral fee statement');
+    expect(st.text).toContain('December 2026');
+    expect((await admin.get('/admin')).text).toContain('Top moving companies in');
   });
 
   it('records changes in the audit log', async () => {

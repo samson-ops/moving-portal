@@ -138,7 +138,7 @@ ol.steps li span{flex:none;width:40px;height:40px;border-radius:12px;display:gri
 ol.steps li b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:2px}
 @media (max-width:860px){ol.steps{grid-template-columns:1fr}}
 .signup .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-.signup .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.qf .hp,.signup .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .signup select{width:100%;margin-bottom:14px}
 @media (max-width:560px){.signup .two{grid-template-columns:1fr}}
 .pending-box{max-width:640px}
@@ -192,6 +192,22 @@ background:linear-gradient(135deg,#3d6bff,#0229a2);box-shadow:0 12px 24px -12px 
 .qf-note{color:var(--muted);max-width:460px;margin:10px auto 22px}
 .qf-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 @media (max-width:760px){.qf-two,.qf-three,.qf-opts{grid-template-columns:1fr}.qf-head,#qf-form,.qf-result{padding-left:18px;padding-right:18px}.qf-steps{padding:14px 18px 0}.qf-price{font-size:44px}}
+.trk{display:flex;align-items:center;gap:0;margin:2px 0 6px;min-width:120px}.trk i{flex:1;height:5px;border-radius:3px;background:#e3e8f4;margin-right:4px;position:relative}.trk i.on{background:linear-gradient(90deg,#3d6bff,#0229a2)}.trk i.cur::after{content:"";position:absolute;right:-4px;top:-3.5px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #0229a2;box-sizing:border-box}
+.trk-t{font-size:12.5px;white-space:nowrap;color:var(--ink-2)}
+.pub{background:#eef2fb;min-height:100vh}.pub-top img,.flyer-top img{filter:brightness(0) invert(1)}.pub-top{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 28px;background:linear-gradient(120deg,#0229a2,#1238c9);color:#fff;font-size:14.5px}.pub-top img{height:40px}
+.pub-main{max-width:920px;margin:0 auto;padding:30px 18px 50px}.pub-foot{text-align:center;color:#6b7896;font-size:12.5px;padding:0 0 30px}
+.pub-hero{text-align:center;margin:6px 0 24px}.pub-hero h1{font-size:32px;margin:0 0 8px;letter-spacing:-.02em}.pub-hero p{color:var(--ink-2);margin:0;font-size:16px}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin:14px 0}.mk-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}.mk-card h3{margin:0 0 8px;font-size:16px}
+.mk-card textarea,.mk-card input[readonly]{width:100%;font-size:13px;background:#f7f9fe}.mk-qr svg{width:150px;height:150px;display:block}.mk-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.flyer{max-width:780px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(2,41,162,.12)}.flyer-top{background:linear-gradient(130deg,#0229a2,#2152e8);color:#fff;padding:40px 44px}.flyer-top img{height:54px}
+.flyer-top h1{color:#fff;font-size:40px;line-height:1.08;margin:22px 0 10px;letter-spacing:-.02em}.flyer-top p{font-size:18px;opacity:.9;margin:0}.flyer-body{padding:34px 44px;display:grid;grid-template-columns:1fr 200px;gap:30px;align-items:center}
+.flyer-body li{font-size:17px;margin:0 0 12px}.flyer-qr{text-align:center;font-size:13px;color:var(--ink-2)}.flyer-qr svg{width:190px;height:190px}.flyer-foot{border-top:1px solid var(--line);padding:22px 44px;display:flex;justify-content:space-between;font-size:15px}
+.print-note{max-width:780px;margin:0 auto 14px;color:var(--ink-2);font-size:14px}
+@media print{.print-note{display:none}.pub{background:#fff}.flyer{box-shadow:none}}
+.statement{max-width:860px;margin:0 auto;background:#fff;padding:40px 44px;border-radius:14px}.statement h1{margin:0}.st-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0229a2;padding-bottom:18px;margin-bottom:18px}.st-head img{height:46px}
+.statement table{width:100%;border-collapse:collapse;font-size:13.5px}.statement td,.statement th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}.statement .num{text-align:right}.st-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 22px}.st-sum div{background:#f4f7fe;border-radius:10px;padding:12px 14px}.st-sum b{display:block;font-size:20px}
+@media print{.statement{padding:0}}
+.rank{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#eef2fb;color:#42507a;font-weight:700;font-size:13px}.rank.r1{background:#fde68a;color:#7a5200}.rank.r2{background:#e5e7eb;color:#374151}.rank.r3{background:#fed7aa;color:#7c2d12}
 h2.sec{font-size:17px;margin:28px 0 10px;color:var(--ink,#0b1a3a)}
 code.key{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f1f3f8;padding:2px 6px;border-radius:6px;font-size:13px}
 /* Forms */
@@ -565,6 +581,15 @@ export function page(opts: PageOpts, body: Raw): string {
   // The email_off markers (and no-transform on the response) keep Cloudflare from turning addresses into "[email protected]",
   // whose decoder script our CSP blocks.
   return html`${head}<body class="app">${raw('<!--email_off-->')}${side}<div class="shell"><main>${toast}${err}${raw(wrapTables(body.s))}</main><footer>© ${new Date().getFullYear()} ${b.name} · Moving partner portal</footer></div>${raw('<!--/email_off-->')}</body></html>`.s;
+}
+
+/** A page anyone can open without signing in: a moving company's quote page, a flyer. */
+export function publicPage(opts: { title: string; head?: Raw; partner?: string; bare?: boolean }, body: Raw): string {
+  const style = raw(CSS);
+  return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${opts.title}</title><style>${style}</style>${opts.head ?? ''}</head><body class="pub">${raw('<!--email_off-->')}
+${opts.bare ? '' : html`<header class="pub-top"><img src="${LOGO_URL}" alt="Ship Guy"><span>${opts.partner ? html`Car shipping for <b>${opts.partner}</b> customers` : 'Car shipping'}</span></header>`}
+<main class="pub-main">${body}</main>${opts.bare ? '' : html`<footer class="pub-foot">© ${new Date().getFullYear()} Ship Guy Logistics · Licensed and insured auto transport</footer>`}${raw('<!--/email_off-->')}</body></html>`.s;
 }
 
 export const pill = (s: string | null | undefined, label?: string) => html`<span class="pill s-${s ?? 'no'}">${label ?? s ?? '-'}</span>`;

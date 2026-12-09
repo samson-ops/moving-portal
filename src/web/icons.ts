@@ -41,6 +41,7 @@ export const NAV_ICON: Record<string, string> = {
   '/quote': 'car',
   '/quotes': 'list',
   '/earnings': 'dollar',
+  '/marketing': 'send',
   '/team': 'users',
   '/account': 'user',
 };

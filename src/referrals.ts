@@ -23,6 +23,8 @@ export interface Referral {
   /** When the customer first paid Ship Guy, and what they've paid net of refunds (dollars). */
   paid_at: string | null;
   paid_total: number;
+  /** When a carrier was assigned. */
+  dispatched_at: string | null;
 }
 
 /** Reads every lead of one CRM lead source since a date. Replaceable in tests. */
@@ -74,6 +76,7 @@ export function toReferral(l: any): Referral {
     delivered_at: l.delivered_at ?? l.completed_at ?? null,
     paid_at: l.paid_at ?? null,
     paid_total: num(l.customer_paid_total) ?? 0,
+    dispatched_at: l.dispatched_at ?? null,
   };
 }
 

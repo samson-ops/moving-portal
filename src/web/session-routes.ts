@@ -115,9 +115,12 @@ sessionRoutes.post('/2fa/setup', async (req, res) => {
 
 sessionRoutes.get('/', requireUser(), (req, res) => res.redirect(req.user!.role === 'admin' ? '/admin' : '/quote'));
 
-const accountPage = (req: Request) => html`<div class="ph"><div><p class="eyebrow">Settings</p><h1>My account</h1><p class="lede">Your sign-in details and password.</p></div></div>
+const accountPage = (req: Request, alerts = false) => html`<div class="ph"><div><p class="eyebrow">Settings</p><h1>My account</h1><p class="lede">Your sign-in details and password.</p></div></div>
 <dl class="dl"><dt>Name</dt><dd>${req.user!.name}</dd><dt>Email</dt><dd>${req.user!.email}</dd>
 <dt>2-step sign-in</dt><dd>${needsMfa(req.user!) ? (req.user!.totp_enabled ? 'On' : 'Required') : 'Off'}</dd></dl>
+${req.user!.role === 'partner' ? html`<h2>Email alerts</h2>
+<form method="post" action="/account/alerts" class="grid"><span></span><div><label class="check"><input type="checkbox" name="email_alerts" value="yes"${alerts ? raw(' checked') : ''}> Email me when a customer I referred books, gets a carrier, is picked up or delivered, and when Ship Guy pays our referral fees</label>
+<div style="margin-top:10px"><button class="secondary">Save</button></div></div></form>` : ''}
 <h2>Change password</h2>
 <form method="post" action="/account/password" class="grid">
 <label for="cur">Current password</label><input id="cur" name="current" type="password" autocomplete="current-password" required>
@@ -125,7 +128,16 @@ const accountPage = (req: Request) => html`<div class="ph"><div><p class="eyebro
 <label for="np2">New password again</label><input id="np2" name="password2" type="password" autocomplete="new-password" minlength="12" required>
 <span></span><div><button>Change password</button> <span class="hint muted">At least 12 characters. Signs you out on other devices.</span></div></form>`;
 
-sessionRoutes.get('/account', requireUser(), (req, res) => render(req, res, 'My account', accountPage(req)));
+const alertsOn = async (req: Request) => Boolean((await one('SELECT email_alerts FROM users WHERE id = $1', [req.user!.id]))?.email_alerts);
+
+sessionRoutes.get('/account', requireUser(), async (req, res) => render(req, res, 'My account', accountPage(req, await alertsOn(req))));
+
+sessionRoutes.post('/account/alerts', requireUser('partner'), async (req, res) => {
+  const on = req.body.email_alerts === 'yes';
+  await q('UPDATE users SET email_alerts = $2 WHERE id = $1', [req.user!.id, on]);
+  await audit(req.user!.id, on ? 'alerts.on' : 'alerts.off', 'user', req.user!.id, null, ip(req));
+  res.redirect('/account?ok=alerts_saved');
+});
 
 sessionRoutes.post('/account/password', requireUser(), async (req, res) => {
   const u = await one('SELECT password_hash FROM users WHERE id = $1', [req.user!.id]);
@@ -134,7 +146,7 @@ sessionRoutes.post('/account/password', requireUser(), async (req, res) => {
   if (!(await bcrypt.compare(String(req.body.current ?? ''), u.password_hash))) error = 'Your current password is wrong.';
   else if (pw !== String(req.body.password2 ?? '')) error = 'The new passwords don\'t match.';
   else if (pw.length < 12) error = 'Passwords must be at least 12 characters.';
-  if (error) return render(req, res, 'My account', accountPage(req), { error, status: 400 });
+  if (error) return render(req, res, 'My account', accountPage(req, await alertsOn(req)), { error, status: 400 });
   await q('UPDATE users SET password_hash = $2 WHERE id = $1', [req.user!.id, await hashPassword(pw)]);
   await q('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [req.user!.id, req.user!.token_hash]);
   await audit(req.user!.id, 'password.changed', 'user', req.user!.id, null, ip(req));

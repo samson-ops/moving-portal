@@ -10,6 +10,14 @@ Moving companies can create their own account at `/signup` (linked from the sign
 
 **Referral fees.** Set each company's fee (per shipment or per vehicle) on its page under Moving companies. A fee is earned once the referred customer pays Ship Guy (the lead's `paid_at` in the CRM, with money still held after refunds) and is frozen at that day's rate. Refunds or cancellations void an unpaid fee automatically. Admins see what each company is owed under **Referral fees**, tick shipments and record a payment (date, method, reference), void or restore a fee, and export everything as CSV. Company owners see their own fees and payments under **Earnings**.
 
+**W-9 and payouts.** A company is asked for its W-9 (signed electronically under Earnings) only once it has earned $1,000 in referral fees (`W9_THRESHOLD`). From then on, payments to it are on hold until the W-9 is on file. Owners add how they want to be paid (ACH, check or Zelle) under Earnings. Tax IDs and bank details are encrypted with `ENCRYPTION_KEY`, and each admin view of bank details is logged. **1099 totals** exports each company's legal name, tax ID, address and what it was paid in a year, with a flag at $600 or more. Each company has a printable **monthly statement**.
+
+**Shipment tracking and email alerts.** My referrals shows each shipment's progress: booked, carrier assigned, picked up, delivered. Every 10 minutes (`ALERT_MINUTES`) the portal checks the CRM and emails the company's alert recipients (owners by default; anyone can switch it under My account) the first time each milestone happens, plus when Ship Guy pays their fees. Emails go through Resend: set `RESEND_API_KEY` and a `MAIL_FROM` on a domain verified in Resend. Without a key nothing is sent.
+
+**Marketing kit and quote link.** Under Marketing, a company's owner can turn on a public quote page (`/q/<code>`) to share with customers, with a QR code, ready-made text and email, a website badge and a printable flyer. The page shows the price only. It never asks for the customer's phone or email: the lead goes into the CRM under the moving company's contact with a do-not-contact note, and the customer books through the mover. It's limited to 8 quotes an hour per connection and 100 a day per company.
+
+**Leaderboard.** The admin dashboard ranks moving companies by shipments booked this month, with quotes, conversion, booked value and fees earned.
+
 ## Teams
 
 Whoever signs a company up (or the first login an admin adds for it) is the company's **owner**. The owner sees **My team** in their portal: they add team members by name and email (a temporary password is shown to them once), reset passwords and turn logins off. Team members quote on the company's key, so their quotes are credited to the company, but can't manage the team. Admins can move the owner role on the company's page. A company waiting for approval can't add its team yet, and a company can have up to 50 active logins.
