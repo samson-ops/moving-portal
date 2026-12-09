@@ -23,7 +23,7 @@ services:
         value: Ship Guy
       # 6-digit authenticator codes at sign-in. Set to "true" to turn on.
       - key: ADMIN_2FA
-        value: "true"
+        value: "false"
       - key: PARTNER_2FA
         value: "false"
       # Make it with `npm run new-key` (or: openssl rand -base64 32) and keep a copy in your password manager.
