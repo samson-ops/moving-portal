@@ -295,22 +295,24 @@ describe('moving partner portal', () => {
     expect((await jo.get('/quote/api/vehicles/years')).body).toEqual([2025, 2024]);
     expect((await jo.get('/quote/api/config')).body.pickupTimeframes[0].value).toBe('asap');
 
-    const form = { origin_zip: '33101', destination_zip: '10001', timeframe: 'asap', transport: 'enclosed', year: '2024', make: 'Honda', model: 'Accord', vehicle_type: 'Car', operable: 'yes', first_name: 'Pat', last_name: 'Lee', phone: '(305) 555-0199', email: 'pat@example.com', consent: 'yes' };
+    const form = { origin_zip: '33101', destination_zip: '10001', timeframe: 'asap', transport: 'enclosed', year: '2024', make: 'Honda', model: 'Accord', vehicle_type: 'Car', operable: 'yes', customer_ref: 'Pat Lee job 4411', contact_name: 'Jo Smith', phone: '(305) 555-0199', email: 'jo@twomen.test' };
     const agent = request.agent(base);
     await agent.post('/login').set('Origin', base).type('form').send({ email: 'jo@twomen.test', password: partnerPw });
-    let r = await agent.post('/quote/api/save').set('Origin', base).send({ ...form, consent: '' });
+    let r = await agent.post('/quote/api/save').set('Origin', base).send({ ...form, email: '' });
     expect(r.status).toBe(400);
-    expect(r.body.error).toContain('customer consent');
-    r = await agent.post('/quote/api/save').set('Origin', base).send({ ...form, first_name: 'Fail' });
+    expect(r.body.error).toContain('your email');
+    r = await agent.post('/quote/api/save').set('Origin', base).send({ ...form, contact_name: 'Fail Case' });
     expect(r.status).toBe(502);
     expect(r.body.error).toContain('The phone is invalid.');
     r = await agent.post('/quote/api/save').set('Origin', base).send(form);
     expect(r.status).toBe(200);
     const id = r.body.quote_id;
-    const saved = calls.find((c) => c.url.endsWith('/save') && c.body.first_name === 'Pat')!;
+    const saved = calls.find((c) => c.url.endsWith('/save') && c.body.first_name === 'Jo')!;
     expect(saved.url).toContain('/webhooks/lead/abc123def456/save');
     expect(saved.body).toMatchObject({ origin_postal_code: '33101', destination_postal_code: '10001', transport_type: 'enclosed', pickup_timeframe: 'asap', vehicles: [{ vehicle_model_year: 2024, vehicle_make: 'Honda', vehicle_model: 'Accord', vehicle_inop: false }] });
-    expect(saved.body.customer_comments).toContain('Referred by Two Men Moving');
+    expect(saved.body).toMatchObject({ first_name: 'Jo', last_name: 'Smith', email: 'jo@twomen.test' });
+    expect(saved.body.customer_comments).toContain('do not contact the end customer');
+    expect(saved.body.customer_comments).toContain('Pat Lee job 4411');
     expect((await agent.get(`/quote/api/status/${id}`)).body.state).toBe('pending');
     r = await agent.get(`/quote/api/status/${id}`);
     expect(r.body).toEqual({ state: 'priced', price: 1125, bookingLink: 'https://app.shipguy.com/book/abc' });
@@ -319,7 +321,7 @@ describe('moving partner portal', () => {
     const sam = await signIn('sam@fresh.test');
     expect((await sam.get(`/quote/api/status/${id}`)).status).toBe(404);
     // It shows on the company's referrals page.
-    expect((await jo.get('/quotes')).text).toContain('Pat Lee');
+    expect((await jo.get('/quotes')).text).toContain('Pat Lee job 4411');
     setFetch(fetch);
     process.env.QUOTE_MODE = 'widget';
     process.env.WIDGET_DEFAULT_KEY = '';

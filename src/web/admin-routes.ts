@@ -90,7 +90,7 @@ ${emptyState('dollar', 'No widget key to show', 'Set WIDGET_DEFAULT_KEY in Rende
 <p class="lede">Exactly what a moving company sees on its Get a quote page, on ${whose}.</p></div></div>
 ${picker}
 <div class="flash err">${icon('alert', 18)}<span>These are live prices. A quote you complete here creates a real lead in the CRM under ${chosen?.widget_key ? `${chosen.name}'s lead source` : 'the shared lead source'}. Use a test name if you're only checking prices.</span></div>
-${config.quoteMode() === 'form' ? quoteForm({ apiQuery: chosen ? `partner=${chosen.id}` : '', partnerName: chosen?.name }) : html`<div class="quote-wrap"><div class="qw-head"><b>Instant car shipping quote</b><span class="live">Live pricing</span></div><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>`}`,
+${config.quoteMode() === 'form' ? quoteForm({ apiQuery: chosen ? `partner=${chosen.id}` : '', partnerName: chosen?.name, contact: { name: req.user!.name, email: req.user!.email } }) : html`<div class="quote-wrap"><div class="qw-head"><b>Instant car shipping quote</b><span class="live">Live pricing</span></div><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>`}`,
     { active: '/admin/pricing', head: raw(config.quoteMode() === 'form' ? '<script src="/assets/quote.js" defer></script>' : '<script src="/assets/widget-resize.js" defer></script>') },
   );
 });

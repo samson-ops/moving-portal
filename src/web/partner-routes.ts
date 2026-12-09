@@ -42,9 +42,9 @@ ${emptyState('car', 'Quoting is being set up', 'Ship Guy is finishing your accou
 </div>
 <div class="trust"><span>${icon('shield', 16)}Licensed, insured carriers</span><span>${icon('car', 16)}Open and enclosed transport</span><span>${icon('check', 16)}Door to door, all 50 states</span><span>${icon('dollar', 16)}Free, no-obligation quotes</span></div>
 <ol class="steps"><li><span>1</span><div><b>Quote</b>Enter the move and the vehicle for a live price.</div></li>
-<li><span>2</span><div><b>Your customer books</b>They confirm online or with a Ship Guy agent.</div></li>
+<li><span>2</span><div><b>You book it</b>Lock in the pickup online or with a Ship Guy agent.</div></li>
 <li><span>3</span><div><b>We ship, you're credited</b>Track it under My referrals, from pickup to delivery.</div></li></ol>
-${config.quoteMode() === 'form' ? quoteForm({ partnerName: p.name }) : html`<div class="quote-wrap"><div class="qw-head"><b>Instant car shipping quote</b><span class="live">Live pricing</span></div><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>`}
+${config.quoteMode() === 'form' ? quoteForm({ partnerName: p.name, contact: { name: req.user!.name, phone: p.contact_phone ?? '', email: req.user!.email } }) : html`<div class="quote-wrap"><div class="qw-head"><b>Instant car shipping quote</b><span class="live">Live pricing</span></div><iframe class="quote-widget" src="${widgetSrc(key)}" data-origin="${widgetOrigin()}" title="Ship Guy car shipping quote" width="100%"></iframe></div>`}
 <p class="muted">${help()}</p>`,
     { head: raw(config.quoteMode() === 'form' ? '<script src="/assets/quote.js" defer></script>' : '<script src="/assets/widget-resize.js" defer></script>') },
   );
@@ -60,10 +60,10 @@ async function portalQuotes(partnerId: number) {
   );
   if (!rows.length) return '';
   const when = (t: string) => new Date(t).toLocaleDateString('en-US', { timeZone: config.businessTz(), month: 'short', day: 'numeric' });
-  return html`<h2 class="sec">Sent from the portal</h2><div class="tw"><table class="stack"><tr><th>Date</th><th>Customer</th><th>Route (ZIP)</th><th>Vehicle</th><th>By</th><th>Status</th><th class="num">Price</th><th></th></tr>
+  return html`<h2 class="sec">Sent from the portal</h2><div class="tw"><table class="stack"><tr><th>Date</th><th>Customer / job</th><th>Route (ZIP)</th><th>Vehicle</th><th>By</th><th>Status</th><th class="num">Price</th><th></th></tr>
 ${rows.map((r) => {
   const [label, cls] = Q_LABEL[r.status] ?? Q_LABEL.sent;
-  return html`<tr><td data-l="Date" class="nowrap">${when(r.created_at)}</td><td data-l="Customer"><b>${r.customer_name}</b></td><td data-l="Route">${r.origin_zip} → ${r.destination_zip}</td>
+  return html`<tr><td data-l="Date" class="nowrap">${when(r.created_at)}</td><td data-l="Customer"><b>${r.customer_name || '—'}</b></td><td data-l="Route">${r.origin_zip} → ${r.destination_zip}</td>
 <td data-l="Vehicle">${r.vehicle}<div class="muted">${r.transport === 'enclosed' ? 'Enclosed' : 'Open'}${r.operable ? '' : ' · inoperable'}</div></td><td data-l="By">${r.by_name ?? ''}</td>
 <td data-l="Status"><span class="pill ${cls}">${label}</span></td><td class="num">${r.price ? money(r.price * 100).replace(/\.00$/, '') : ''}</td>
 <td>${r.booking_link ? html`<a href="${r.booking_link}" target="_blank" rel="noopener">Booking link</a>` : ''}</td></tr>`;

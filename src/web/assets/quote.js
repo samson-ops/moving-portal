@@ -80,16 +80,14 @@
     $('qf-route-t').textContent = data.origin_zip + ' → ' + data.destination_zip + ' · ' + data.year + ' ' + data.make + ' ' + data.model + ' · ' + (data.transport === 'enclosed' ? 'Enclosed' : 'Open');
     var price = $('qf-price'), note = $('qf-note'), eb = $('qf-eyebrow');
     price.classList.remove('soft');
-    if (s.state === 'priced') { eb.textContent = "Your customer's price"; price.textContent = money(s.price); note.textContent = 'All-in price. Send your customer the booking link to lock in their pickup.'; }
-    else if (s.state === 'manual') { eb.textContent = 'Custom quote'; price.textContent = 'A specialist will call'; price.classList.add('soft'); note.textContent = 'This vehicle needs a custom price. A Ship Guy agent will call your customer shortly.'; }
-    else if (s.state === 'failed') { eb.textContent = 'Almost there'; price.textContent = 'Call for price'; price.classList.add('soft'); note.textContent = 'We could not price this online. A Ship Guy agent will follow up with your customer.'; }
+    if (s.state === 'priced') { eb.textContent = 'Shipping price'; price.textContent = money(s.price); note.textContent = 'All-in price. Use the booking page to lock in the pickup for your customer.'; }
+    else if (s.state === 'manual') { eb.textContent = 'Custom quote'; price.textContent = 'A specialist will call'; price.classList.add('soft'); note.textContent = 'This vehicle needs a custom price. A Ship Guy agent will call you shortly.'; }
+    else if (s.state === 'failed') { eb.textContent = 'Almost there'; price.textContent = 'Call for price'; price.classList.add('soft'); note.textContent = 'We could not price this online. A Ship Guy agent will call you to price it.'; }
     else { eb.textContent = 'Quote ready'; price.textContent = 'See booking page'; price.classList.add('soft'); note.textContent = 'The price is taking longer than usual. Open the booking page to see it.'; }
     var link = s.bookingLink;
-    ['qf-book', 'qf-copy', 'qf-sms'].forEach(function (id) { $(id).hidden = !link; });
+    ['qf-book', 'qf-copy'].forEach(function (id) { $(id).hidden = !link; });
     if (link) {
       $('qf-book').href = link;
-      var msg = 'Hi ' + data.first_name + ', here is your car shipping quote from Ship Guy' + (s.price ? ' (' + money(s.price) + ')' : '') + '. Book your pickup here: ' + link;
-      $('qf-sms').href = 'sms:' + data.phone.replace(/[^\d+]/g, '') + '?&body=' + encodeURIComponent(msg);
       $('qf-copy').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { $('qf-copy').textContent = 'Copied!'; }, function () { window.prompt('Copy the booking link:', link); }); };
     }
   }

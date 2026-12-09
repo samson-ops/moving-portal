@@ -54,7 +54,10 @@ quoteApi.post('/quote/api/save', async (req, res) => {
   if (!c?.key) return fail(res, 403, 'Quoting is not set up for this account yet.');
   const b = req.body ?? {};
   const origin = str(b.origin_zip, 5), dest = str(b.destination_zip, 5);
-  const first = str(b.first_name, 80), last = str(b.last_name, 80), phone = str(b.phone, 30), email = str(b.email, 200).toLowerCase() || null;
+  // Ship Guy never contacts the moving company's customer: the lead's contact is the person at the moving company.
+  const contact = str(b.contact_name, 120), ref = str(b.customer_ref, 120), phone = str(b.phone, 30), email = str(b.email, 200).toLowerCase();
+  const [first, ...rest] = contact.split(/\s+/);
+  const last = rest.join(' ') || (c.partner?.name ?? 'Ship Guy');
   const year = Number(b.year), make = str(b.make, 60), model = str(b.model, 80);
   const transport = b.transport === 'enclosed' ? 'enclosed' : 'open';
   const timeframe = /^[a-z0-9_]{1,40}$/.test(str(b.timeframe, 40)) ? str(b.timeframe, 40) : null;
@@ -65,11 +68,9 @@ quoteApi.post('/quote/api/save', async (req, res) => {
     !(Number.isInteger(year) && year >= 1900 && year <= new Date().getFullYear() + 2) && 'year',
     !make && 'make',
     !model && 'model',
-    !first && 'first name',
-    !last && 'last name',
-    phone.replace(/\D/g, '').length < 10 && 'phone',
-    email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && 'email',
-    b.consent !== 'yes' && 'customer consent',
+    !first && 'your name',
+    phone.replace(/\D/g, '').length < 10 && 'your phone',
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && 'your email',
   ].filter(Boolean);
   if (problems.length) return fail(res, 400, `Please check: ${problems.join(', ')}.`);
   const u = req.user!;
@@ -77,10 +78,10 @@ quoteApi.post('/quote/api/save', async (req, res) => {
   const row = await one(
     `INSERT INTO quotes (partner_id, user_id, customer_name, customer_phone, customer_email, origin_zip, destination_zip, vehicle, transport, operable)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-    [c.partner?.id ?? null, u.id, `${first} ${last}`, phone, email, origin, dest, vehicle, transport, b.operable !== 'no'],
+    [c.partner?.id ?? null, u.id, ref || '', phone, email, origin, dest, vehicle, transport, b.operable !== 'no'],
   );
   const comments = c.partner
-    ? `Referred by ${c.partner.name} through the Ship Guy moving partner portal; quoted by ${u.name}. The moving company confirmed the customer agreed to calls and texts from Ship Guy.`
+    ? `MOVING PARTNER QUOTE: do not contact the end customer. ${c.partner.name} handles their customer on Ship Guy's behalf; work only with ${contact} at ${phone} / ${email}. Quoted by ${u.name} in the moving partner portal.${ref ? ` Partner's reference: ${ref}.` : ''}`
     : `Quoted by ${u.name} (Ship Guy admin) in the moving partner portal.`;
   try {
     const lead = await saveLead(c.key, {

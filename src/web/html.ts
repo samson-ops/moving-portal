@@ -172,9 +172,7 @@ ol.steps li b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:2px}
 .qf-opt input:checked+span{border-color:#0229a2;background:#f1f5ff;box-shadow:0 0 0 3px rgba(61,107,255,.12)}
 .qf-opt input:checked+span::before{border-color:#0229a2;background:#0229a2;box-shadow:inset 0 0 0 3px #fff}
 .qf-opt input:focus-visible+span{outline:2px solid #3d6bff;outline-offset:2px}
-.qf-consent{display:flex;gap:12px;align-items:flex-start;margin:4px 0 6px;padding:14px 16px;border-radius:12px;background:#f6f8fd;border:1px solid var(--line);font-size:13px;color:var(--ink-2);cursor:pointer;font-weight:500}
-.qf-consent input{width:18px;height:18px;min-height:0;margin:1px 0 0;flex:none;accent-color:#0229a2;box-shadow:none}
-.qf-consent.bad{border-color:#e0524b;background:#fdf1f0}
+.qf-hint{margin:0 0 16px;padding:12px 16px;border-radius:12px;background:#f1f5ff;border:1px solid #dbe4ff;color:#1d3a8a;font-size:13.5px;font-weight:500}
 .qf-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px}
 .qf-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 26px;border:0;border-radius:12px;font-size:15px;font-weight:700;color:#fff;cursor:pointer;
 background:linear-gradient(135deg,#3d6bff,#0229a2);box-shadow:0 12px 24px -12px rgba(2,41,162,.8);transition:transform .15s,box-shadow .15s}
