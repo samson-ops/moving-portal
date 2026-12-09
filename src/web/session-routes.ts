@@ -16,7 +16,7 @@ const ip = (req: Request) => req.ip ?? null;
 const loginForm = html`<h1>Sign in</h1><p class="muted">Use the email and password you were given.</p>
 <form method="post" action="/login"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required autofocus>
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button></form>
-<div class="login-foot">Forgot your password? Ask Ship Guy or your company's admin to reset it.</div>`;
+<div class="login-foot">New moving company? <a href="/signup">Create a partner account</a><br>Forgot your password? Ask Ship Guy to reset it.</div>`;
 
 sessionRoutes.get('/login', (req, res) => {
   if (req.user) return res.redirect('/');

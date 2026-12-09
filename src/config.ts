@@ -32,6 +32,8 @@ export const config = {
   crmMcpKey: () => env('CRM_MCP_KEY', ''),
   /** How long a partner's referral list is kept before it is read from the CRM again. */
   crmCacheSeconds: () => Number(env('CRM_CACHE_SECONDS', '120')),
+  /** Moving companies that sign up wait for an admin's approval before they can quote. */
+  signupApproval: () => env('SIGNUP_APPROVAL', 'true') !== 'false',
   /** Ship Guy's phone number, shown to partners for help with a quote. */
   supportPhone: () => env('SUPPORT_PHONE', ''),
 };

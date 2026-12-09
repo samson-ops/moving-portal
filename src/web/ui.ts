@@ -24,6 +24,9 @@ const NAV: Record<'admin' | 'partner', [string, string][]> = {
 
 // Fixed messages shown after a redirect (?ok=key), so the address bar can't inject text.
 const FLASH: Record<string, string> = {
+  partner_approved: 'Approved. They can quote now.',
+  welcome: 'Welcome aboard! Your partner account is ready.',
+  welcome_pending: 'Thanks for signing up! Your account was created.',
   partner_created: 'Moving company added. Now link its CRM lead source and add its logins.',
   partner_updated: 'Moving company updated.',
   user_updated: 'Login updated.',

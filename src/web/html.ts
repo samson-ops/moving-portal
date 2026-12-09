@@ -128,6 +128,11 @@ ol.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--card);
 ol.steps li span{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:700;font-size:13px}
 ol.steps li b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:2px}
 @media (max-width:860px){ol.steps{grid-template-columns:1fr}}
+.signup .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.signup .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.signup select{width:100%;margin-bottom:14px}
+@media (max-width:560px){.signup .two{grid-template-columns:1fr}}
+.pending-box{max-width:640px}
 code.key{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f1f3f8;padding:2px 6px;border-radius:6px;font-size:13px}
 /* Forms */
 form.inline{display:inline}

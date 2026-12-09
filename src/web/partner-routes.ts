@@ -18,8 +18,14 @@ const help = () =>
     ? html`Questions about a quote? Call Ship Guy at <a href="tel:${config.supportPhone().replace(/[^\d+]/g, '')}">${config.supportPhone()}</a>.`
     : html`Questions about a quote? Contact your Ship Guy rep.`;
 
+const pending = (req: Request, title: string, name: string) =>
+  html`<div class="ph"><div><p class="eyebrow">${name}</p><h1>${title}</h1></div></div>
+${emptyState('clock', 'Thanks for signing up! Your account is being reviewed', `Ship Guy is reviewing ${name}'s partner account, usually within one business day. We'll call you when it's ready, and you can start quoting right here.`)}
+<p class="muted" style="text-align:center">${help()}</p>`;
+
 partner.get('/quote', async (req, res) => {
   const p = await myPartner(req);
+  if (!p.approved) return render(req, res, 'Get a quote', pending(req, 'Get a quote', p.name));
   const key = keyFor(p);
   if (!key) {
     return render(req, res, 'Get a quote', html`<div class="ph"><div><p class="eyebrow">${p.name}</p><h1>Get a quote</h1></div></div>
@@ -64,6 +70,7 @@ export const sinceDate = (months: number) => {
 
 partner.get('/quotes', async (req, res) => {
   const p = await myPartner(req);
+  if (!p.approved) return render(req, res, 'My referrals', pending(req, 'My referrals', p.name));
   const stage = (STAGES as readonly string[]).includes(String(req.query.stage)) ? String(req.query.stage) : 'all';
   const head = html`<div class="ph"><div><p class="eyebrow">${p.name}</p><h1>My referrals</h1><p class="lede">Every customer you quoted through the portal in the last 12 months, and where their shipment is now.</p></div>
 <div class="row"><a class="btn" href="/quote">${icon('plus', 16)}New quote</a></div></div>`;

@@ -14,6 +14,8 @@ export interface SessionUser {
   /** The moving company a partner login belongs to (null for Ship Guy admins). */
   partner_id: number | null;
   partner_name: string | null;
+  /** False while a self-signed-up company waits for Ship Guy's approval. */
+  partner_approved: boolean | null;
   totp_enabled: boolean;
   mfa_ok: boolean;
   token_hash: string;
@@ -96,7 +98,7 @@ export async function loadUser(req: Request, _res: Response, next: NextFunction)
         WHERE s.token_hash = $1 AND u.id = s.user_id AND u.active AND s.expires_at > now()
           AND (u.partner_id IS NULL OR p.active)
           AND s.last_seen_at > now() - ($2 || ' minutes')::interval
-        RETURNING u.id, u.email, u.name, u.role, u.partner_id, p.name AS partner_name, u.totp_enabled, s.mfa_ok, s.token_hash`,
+        RETURNING u.id, u.email, u.name, u.role, u.partner_id, p.name AS partner_name, p.approved AS partner_approved, u.totp_enabled, s.mfa_ok, s.token_hash`,
       [h, String(IDLE_MINUTES)],
     );
     if (u) req.user = u;

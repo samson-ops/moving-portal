@@ -6,6 +6,7 @@ import { LOGO_URL } from './web/html.js';
 import { checkKey } from './crypto.js';
 import { loadUser, sameOrigin } from './web/auth.js';
 import { sessionRoutes } from './web/session-routes.js';
+import { signup } from './web/signup-routes.js';
 import { partner } from './web/partner-routes.js';
 import { admin } from './web/admin-routes.js';
 
@@ -46,6 +47,7 @@ export function createApp() {
   app.use(sameOrigin);
   app.use(loadUser);
   app.use(sessionRoutes);
+  app.use(signup);
   app.use('/admin', admin);
   app.use(partner);
   app.use((_req, res) => {

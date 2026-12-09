@@ -46,6 +46,9 @@ services:
         sync: false
       - key: CRM_MCP_KEY
         sync: false
+      # Moving companies that sign up at /signup wait for an admin's Approve click. "false" lets them quote right away.
+      - key: SIGNUP_APPROVAL
+        value: "true"
       # Shown to moving companies on the quote page.
       - key: SUPPORT_PHONE
         sync: false

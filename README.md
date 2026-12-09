@@ -4,6 +4,10 @@
 
 Built on the same stack and security as the AP portal (`ap-portal`): Node 22, Express, Postgres, server-rendered pages, deployed with a Render Blueprint.
 
+## Sign-up
+
+Moving companies can create their own account at `/signup` (linked from the sign-in page): company, contact, phone, work email, city and moves per month, plus a password. They're signed in straight away. With `SIGNUP_APPROVAL=true` (the default) they see "Your account is being reviewed" until an admin clicks **Approve** on the dashboard or on the company's page; with `false` they can quote immediately. Sign-ups are protected by a hidden bot trap and a limit of 5 per hour from one connection.
+
 ## How referrals are credited
 
 Each moving company gets **its own lead source in the CRM** (Settings › Lead Management › Lead sources). On the company's page in the portal, enter:

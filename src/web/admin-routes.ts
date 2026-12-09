@@ -33,11 +33,13 @@ async function partnerStats(partners: any[]) {
 }
 
 const setupState = (p: any) =>
-  !p.active ? pill('inactive', 'off') : p.lead_source_id && p.widget_key ? pill('active', 'live') : keyFor(p) ? pill('pending', 'shared key') : pill('pending', 'needs setup');
+  !p.active ? pill('inactive', 'off') : !p.approved ? pill('submitted', 'awaiting approval') : p.lead_source_id && p.widget_key ? pill('active', 'live') : keyFor(p) ? pill('pending', 'shared key') : pill('pending', 'needs setup');
 
 admin.get('/', async (req, res) => {
   const partners = await q(`SELECT p.*, (SELECT count(*) FROM users u WHERE u.partner_id = p.id AND u.active) AS logins FROM partners p WHERE p.active ORDER BY p.name`);
-  const stats = await partnerStats(partners);
+  const stats = await partnerStats(partners.filter((p) => p.approved));
+  const waiting = partners.filter((p) => !p.approved);
+  const recentSignups = await q(`SELECT id, name, contact_name, contact_phone, city_state, moves_per_month, approved, created_at FROM partners WHERE self_signup AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 10`);
   const tot = stats.reduce((a, x) => (x.s ? { total: a.total + x.s.total, booked: a.booked + x.s.booked, delivered: a.delivered + x.s.delivered, value: a.value + x.s.bookedValue } : a), { total: 0, booked: 0, delivered: 0, value: 0 });
   render(
     req,
@@ -47,11 +49,15 @@ admin.get('/', async (req, res) => {
 <div class="row"><a class="btn" href="/admin/partners/new">${icon('plus', 16)}Add a moving company</a></div></div>
 ${crmConfigured() ? '' : html`<div class="flash err">${icon('alert', 18)}<span>The CRM connection isn't set (CRM_MCP_URL and CRM_MCP_KEY), so referral numbers can't be shown. Quoting still works.</span></div>`}
 <div class="kpis">
-${kpi({ href: '/admin/partners', color: 'blue', ico: 'building', label: 'Moving companies', n: partners.length, sub: 'Active' })}
+${kpi({ href: '/admin/partners', color: 'blue', ico: 'building', label: 'Moving companies', n: partners.length - waiting.length, sub: waiting.length ? `${waiting.length} awaiting approval` : 'Active' })}
 ${kpi({ color: 'violet', ico: 'list', label: 'Quotes', n: tot.total, sub: 'Last 12 months' })}
 ${kpi({ color: 'amber', ico: 'car', label: 'Booked', n: tot.booked, sub: dollars(tot.value) + ' booked value' })}
 ${kpi({ color: 'green', ico: 'check', label: 'Delivered', n: tot.delivered, sub: 'Completed shipments' })}
 </div>
+${recentSignups.length ? html`<h2>New sign-ups</h2>
+<table class="stack"><tr><th>Signed up</th><th>Company</th><th>Contact</th><th>Where</th><th>Moves / month</th><th></th></tr>
+${recentSignups.map((s) => html`<tr><td data-l="Signed up" class="nowrap">${fmtTime(s.created_at)}</td><td data-l="Company"><a href="/admin/partners/${s.id}"><b>${s.name}</b></a></td><td data-l="Contact">${s.contact_name}<div class="muted">${s.contact_phone}</div></td><td data-l="Where">${s.city_state ?? ''}</td><td data-l="Moves">${s.moves_per_month ?? ''}</td>
+<td>${s.approved ? pill('active', 'approved') : html`<form method="post" action="/admin/partners/${s.id}/approve" class="inline"><button>Approve</button></form>`}</td></tr>`)}</table>` : ''}
 <h2>By moving company</h2>
 <table class="stack"><tr><th>Company</th><th>Setup</th><th class="num">Logins</th><th class="num">Quotes</th><th class="num">Booked</th><th class="num">Delivered</th><th class="num">Booked value</th></tr>
 ${stats.map(({ p, s, err }) => html`<tr><td data-l="Company"><a href="/admin/partners/${p.id}"><b>${p.name}</b></a></td><td data-l="Setup">${setupState(p)}</td><td class="num">${p.logins}</td>
@@ -165,6 +171,8 @@ async function partnerPage(req: Request, res: Response, id: number, opts: { erro
 <p class="lede">${p.contact_name ?? ''}${p.contact_phone ? ` · ${p.contact_phone}` : ''}${p.contact_email ? ` · ${p.contact_email}` : ''}</p></div>
 <div class="row">${keyFor(p) ? html`<a class="btn secondary" href="${widgetSrc(keyFor(p)!)}" target="_blank" rel="noopener">${icon('car', 16)}Open their quote widget</a>` : ''}
 <form method="post" action="/admin/partners/${p.id}/active" class="inline"><input type="hidden" name="active" value="${p.active ? 'false' : 'true'}"><button class="${p.active ? 'danger' : 'secondary'}">${p.active ? 'Turn off' : 'Turn on'}</button></form></div></div>
+${!p.approved ? html`<div class="flash err">${icon('alert', 18)}<span>${p.name} signed up on ${fmtTime(p.created_at)}${p.city_state ? ` from ${p.city_state}` : ''}${p.moves_per_month ? `, ${p.moves_per_month} moves a month` : ''}. Their staff can sign in but can't quote until you approve.</span>
+<form method="post" action="/admin/partners/${p.id}/approve" class="inline" style="margin-left:auto"><button>Approve</button></form></div>` : ''}
 ${opts.shown ? html`<div class="flash">Temporary password for ${opts.shown.email}: <span class="secret">${opts.shown.password}</span><br>
 It's shown once. Give it to them by phone; they change it under My account after signing in.</div>` : ''}
 ${!p.lead_source_id || !p.widget_key ? html`<div class="flash err">${icon('alert', 18)}<span>${config.widgetDefaultKey() && !p.widget_key ? 'This company quotes on the shared Ship Guy widget, so its leads aren\'t credited to it. Enter its own CRM lead source and widget key below to track its referrals.' : 'Until a CRM lead source and its widget key are entered below, this company\'s staff can sign in but can\'t quote or see referrals.'}</span></div>` : ''}
@@ -213,6 +221,13 @@ admin.post('/partners/:id/active', async (req, res) => {
   if (!on) await q('DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE partner_id = $1)', [id]);
   await audit(req.user!.id, on ? 'partner.activated' : 'partner.deactivated', 'partner', id, null, req.ip);
   res.redirect(`/admin/partners/${id}?ok=partner_updated`);
+});
+
+admin.post('/partners/:id/approve', async (req, res) => {
+  const id = intParam(req.params.id);
+  const r = await one('UPDATE partners SET approved = true, approved_at = now() WHERE id = $1 AND NOT approved RETURNING id', [id]);
+  if (r) await audit(req.user!.id, 'partner.approved', 'partner', id, null, req.ip);
+  res.redirect(`/admin/partners/${id}?ok=partner_approved`);
 });
 
 admin.post('/partners/:id/users', async (req, res) => {

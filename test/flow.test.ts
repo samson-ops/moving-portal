@@ -176,9 +176,48 @@ describe('moving partner portal', () => {
     expect((await al.get('/quote')).text).toContain('Quoting is being set up');
   });
 
+  it('lets a moving company sign up, waits for approval, then quotes', async () => {
+    process.env.WIDGET_DEFAULT_KEY = 'shared000key';
+    expect((await browser().get('/login')).text).toContain('/signup');
+    const form = { company: 'Fresh Start Movers', name: 'Sam Lee', phone: '(214) 555-0101', email: 'sam@fresh.test', city_state: 'Dallas, TX', moves: '11-50', password: PW, password2: PW };
+    // Bots that fill the hidden field get nothing.
+    const bot = browser();
+    expect((await bot.post('/signup', { ...form, email: 'bot@spam.test', fax: 'x' })).headers.location).toBe('/login');
+    expect(await one(`SELECT 1 FROM users WHERE email = 'bot@spam.test'`)).toBeUndefined();
+    expect((await browser().post('/signup', { ...form, password2: 'something else!!' })).status).toBe(400);
+    const sam = browser();
+    const r = await sam.post('/signup', form);
+    expect(r.headers.location).toBe('/quote?ok=welcome_pending');
+    let page = await sam.get('/quote');
+    expect(page.text).toContain('being reviewed');
+    expect(page.text).not.toContain('api_key=');
+    expect((await sam.get('/quotes')).text).toContain('being reviewed');
+    expect((await browser().post('/signup', form)).text).toContain('already an account');
+    const p = await one(`SELECT id, approved, self_signup, moves_per_month FROM partners WHERE name = 'Fresh Start Movers'`);
+    expect(p).toMatchObject({ approved: false, self_signup: true, moves_per_month: '11-50' });
+    const dash = await admin.get('/admin');
+    expect(dash.text).toContain('New sign-ups');
+    expect(dash.text).toContain('Fresh Start Movers');
+    expect((await sam.post(`/admin/partners/${p.id}/approve`)).status).toBe(403);
+    expect((await admin.post(`/admin/partners/${p.id}/approve`)).status).toBe(302);
+    page = await sam.get('/quote');
+    expect(page.text).toContain('api_key=shared000key');
+    delete process.env.WIDGET_DEFAULT_KEY;
+  });
+
+  it('skips the approval step when SIGNUP_APPROVAL is false', async () => {
+    process.env.SIGNUP_APPROVAL = 'false';
+    process.env.WIDGET_DEFAULT_KEY = 'shared000key';
+    const b = browser();
+    await b.post('/signup', { company: 'Quick Movers', name: 'Q', phone: '2145550102', email: 'q@quick.test', city_state: 'Austin, TX', password: PW, password2: PW });
+    expect((await b.get('/quote')).text).toContain('api_key=shared000key');
+    delete process.env.SIGNUP_APPROVAL;
+    delete process.env.WIDGET_DEFAULT_KEY;
+  });
+
   it('records changes in the audit log', async () => {
     const rows = await q(`SELECT action FROM audit_log ORDER BY id`);
     const actions = rows.map((r) => r.action);
-    expect(actions).toEqual(expect.arrayContaining(['partner.created', 'user.created', 'partner.deactivated', 'login']));
+    expect(actions).toEqual(expect.arrayContaining(['partner.created', 'user.created', 'partner.deactivated', 'login', 'partner.signed_up', 'partner.approved']));
   });
 });
