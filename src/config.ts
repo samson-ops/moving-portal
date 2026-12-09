@@ -27,6 +27,13 @@ export const config = {
   /** The shared Ship Guy widget key, used for a moving company that doesn't have its own lead source yet.
    *  Quotes work on it, but its leads aren't credited to any one company. Set in Render, not in the code. */
   widgetDefaultKey: () => env('WIDGET_DEFAULT_KEY', '6b19b09032299').trim(),
+  /** The BeRocker vehicle database (year, make, model lists) and its public key, as on shipguy.com. */
+  vehicleApiUrl: () => env('VEHICLE_API_URL', 'https://app.berocker.com/api/v1/vehicles'),
+  vehicleApiKey: () => env('VEHICLE_API_KEY', 'bvk_vNxhnCfzk1XKqztmtfnf1exrm0aZmormR9smaNJdGoniaaQg'),
+  /** Booking links from the pricing service are only shown if they point at these hosts. */
+  bookingHosts: () => env('BOOKING_HOSTS', 'shipguy.com,berocker.com').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
+  /** "form" (the portal's own Ship Guy styled quote form) or "widget" (the embedded BeRocker widget). */
+  quoteMode: () => (env('QUOTE_MODE', 'form') === 'widget' ? 'widget' : 'form'),
   /** The CRM's MCP address and a read-only access key, to show each partner the leads it referred. */
   crmMcpUrl: () => env('CRM_MCP_URL', ''),
   crmMcpKey: () => env('CRM_MCP_KEY', ''),

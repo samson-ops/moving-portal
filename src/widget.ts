@@ -16,4 +16,4 @@ export const widgetOrigin = () => new URL(config.widgetUrl()).origin;
 
 /** The page's normal policy, plus the widget's frame and our own resize script. */
 export const quotePageCsp = () =>
-  `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'self'; frame-src ${widgetOrigin()}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`;
+  `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src 'self'; connect-src 'self'; frame-src ${widgetOrigin()}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`;

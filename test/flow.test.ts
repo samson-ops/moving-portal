@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, migrate, one, q } from '../src/db.js';
 import { setReader, toReferral } from '../src/referrals.js';
+import { setFetch } from '../src/lead-api.js';
 import { createApp } from '../src/server.js';
 import { hashPassword } from '../src/web/auth.js';
 
@@ -268,6 +269,60 @@ describe('moving partner portal', () => {
     expect((await jo.get('/admin/pricing')).status).toBe(403);
     process.env.WIDGET_DEFAULT_KEY = '';
     expect((await admin.get('/admin/pricing')).text).toContain('No widget key to show');
+  });
+
+  it('quotes through the portal\'s own form: prices server side on the company key and credits the company', async () => {
+    process.env.WIDGET_DEFAULT_KEY = 'shared000key';
+    process.env.QUOTE_MODE = 'form';
+    const calls: { url: string; body?: any }[] = [];
+    let polls = 0;
+    setFetch((async (url: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ url: String(url), body });
+      const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
+      if (String(url).includes('/vehicles/years')) return json({ data: [2025, 2024] });
+      if (String(url).endsWith('/quote-config')) return json({ pickupTimeframes: [{ value: 'asap', label: 'ASAP', isDefault: true }] });
+      if (String(url).endsWith('/save')) return body.first_name === 'Fail' ? json({ errors: { phone: ['The phone is invalid.'] } }, 422) : json({ id: 'L777', bookingLink: 'https://app.shipguy.com/book/abc' });
+      if (String(url).endsWith('/L777/booking-status')) return json(++polls < 2 ? { priceReady: false } : { priceReady: true, price: 1125, bookingLink: 'https://app.shipguy.com/book/abc' });
+      return json({}, 404);
+    }) as typeof fetch);
+    const jo = await signIn('jo@twomen.test', partnerPw);
+    const page = await jo.get('/quote');
+    expect(page.text).toContain('id="qf"');
+    expect(page.text).toContain('/assets/quote.js');
+    expect(page.text).not.toContain('abc123def456'); // the key stays on the server
+    expect(page.headers['content-security-policy']).toContain("connect-src 'self'");
+    expect((await jo.get('/quote/api/vehicles/years')).body).toEqual([2025, 2024]);
+    expect((await jo.get('/quote/api/config')).body.pickupTimeframes[0].value).toBe('asap');
+
+    const form = { origin_zip: '33101', destination_zip: '10001', timeframe: 'asap', transport: 'enclosed', year: '2024', make: 'Honda', model: 'Accord', vehicle_type: 'Car', operable: 'yes', first_name: 'Pat', last_name: 'Lee', phone: '(305) 555-0199', email: 'pat@example.com', consent: 'yes' };
+    const agent = request.agent(base);
+    await agent.post('/login').set('Origin', base).type('form').send({ email: 'jo@twomen.test', password: partnerPw });
+    let r = await agent.post('/quote/api/save').set('Origin', base).send({ ...form, consent: '' });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toContain('customer consent');
+    r = await agent.post('/quote/api/save').set('Origin', base).send({ ...form, first_name: 'Fail' });
+    expect(r.status).toBe(502);
+    expect(r.body.error).toContain('The phone is invalid.');
+    r = await agent.post('/quote/api/save').set('Origin', base).send(form);
+    expect(r.status).toBe(200);
+    const id = r.body.quote_id;
+    const saved = calls.find((c) => c.url.endsWith('/save') && c.body.first_name === 'Pat')!;
+    expect(saved.url).toContain('/webhooks/lead/abc123def456/save');
+    expect(saved.body).toMatchObject({ origin_postal_code: '33101', destination_postal_code: '10001', transport_type: 'enclosed', pickup_timeframe: 'asap', vehicles: [{ vehicle_model_year: 2024, vehicle_make: 'Honda', vehicle_model: 'Accord', vehicle_inop: false }] });
+    expect(saved.body.customer_comments).toContain('Referred by Two Men Moving');
+    expect((await agent.get(`/quote/api/status/${id}`)).body.state).toBe('pending');
+    r = await agent.get(`/quote/api/status/${id}`);
+    expect(r.body).toEqual({ state: 'priced', price: 1125, bookingLink: 'https://app.shipguy.com/book/abc' });
+    expect(await one('SELECT partner_id, status, price, crm_lead_id FROM quotes WHERE id = $1', [id])).toEqual({ partner_id: 1, status: 'priced', price: 1125, crm_lead_id: 'L777' });
+    // Another company can't read it.
+    const sam = await signIn('sam@fresh.test');
+    expect((await sam.get(`/quote/api/status/${id}`)).status).toBe(404);
+    // It shows on the company's referrals page.
+    expect((await jo.get('/quotes')).text).toContain('Pat Lee');
+    setFetch(fetch);
+    process.env.QUOTE_MODE = 'widget';
+    process.env.WIDGET_DEFAULT_KEY = '';
   });
 
   it('records changes in the audit log', async () => {

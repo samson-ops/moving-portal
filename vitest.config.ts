@@ -11,6 +11,7 @@ export default defineConfig({
       CRM_MCP_KEY: 'test',
       CRM_CACHE_SECONDS: '0',
       WIDGET_DEFAULT_KEY: '',
+      QUOTE_MODE: 'widget',
       // Test-only key. Never use this anywhere real.
       ENCRYPTION_KEY: 'dGVzdC1vbmx5LWtleS0tLS0tLS0tLS0tLS0tLS0tLS0=',
     },

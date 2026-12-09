@@ -9,6 +9,7 @@ import { sessionRoutes } from './web/session-routes.js';
 import { signup } from './web/signup-routes.js';
 import { partner } from './web/partner-routes.js';
 import { team } from './web/team-routes.js';
+import { quoteApi } from './web/quote-api-routes.js';
 import { admin } from './web/admin-routes.js';
 
 export function createApp() {
@@ -35,21 +36,25 @@ export function createApp() {
     res.set('Cache-Control', 'public, max-age=86400');
     res.type('png').send(logo);
   });
-  const resize = readFileSync(new URL('./web/assets/widget-resize.js', import.meta.url));
-  app.get('/assets/widget-resize.js', (_req, res) => {
-    res.set('Cache-Control', 'public, max-age=3600');
-    res.type('js').send(resize);
-  });
+  for (const f of ['widget-resize.js', 'quote.js']) {
+    const js = readFileSync(new URL(`./web/assets/${f}`, import.meta.url));
+    app.get(`/assets/${f}`, (_req, res) => {
+      res.set('Cache-Control', 'public, max-age=300');
+      res.type('js').send(js);
+    });
+  }
   app.get('/healthz', (_req, res) => {
     res.send('ok');
   });
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+  app.use('/quote/api', express.json({ limit: '20kb' }));
   app.use(cookieParser());
   app.use(sameOrigin);
   app.use(loadUser);
   app.use(sessionRoutes);
   app.use(signup);
   app.use('/admin', admin);
+  app.use(quoteApi);
   app.use(team);
   app.use(partner);
   app.use((_req, res) => {
