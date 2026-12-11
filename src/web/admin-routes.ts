@@ -149,11 +149,11 @@ function partnerForm(action: string, v: Record<string, unknown>, submit: string)
 <div class="hint muted">In the CRM: Settings › Lead Management › Lead sources. Make one source per moving company and enter its ID here.</div></div>
 <label for="wk">Quote widget key</label><div><input id="wk" name="widget_key" value="${val(v, 'widget_key')}" autocomplete="off">
 <div class="hint muted">That lead source's widget key: the part after <code class="key">api_key=</code> in its widget address.</div></div>
-<label for="fee">Referral fee ($)</label><div><input id="fee" name="referral_fee" inputmode="decimal" value="${'referral_fee' in v ? val(v, 'referral_fee') : v.referral_fee_cents != null ? (Number(v.referral_fee_cents) / 100).toFixed(2).replace(/\.00$/, '') : ''}" placeholder="For example: 50">
+<label for="fee">Referral fee ($)</label><div><input id="fee" name="referral_fee" inputmode="decimal" value="${'referral_fee' in v ? val(v, 'referral_fee') : v.referral_fee_cents != null ? (Number(v.referral_fee_cents) / 100).toFixed(2).replace(/\.00$/, '') : ''}" placeholder="Dollar amount">
 <label class="check"><input type="checkbox" name="fee_per_vehicle" value="yes"${v.fee_per_vehicle === true || v.fee_per_vehicle === 'yes' ? raw(' checked') : ''}> Per vehicle (otherwise per shipment)</label>
 <div class="hint muted">Earned once the customer pays Ship Guy. Shown under Referral fees and on the company's Earnings page. A change applies to new fees only.</div></div>
-<label for="cm">Commission note</label><div><input id="cm" name="commission_note" value="${val(v, 'commission_note')}" placeholder="For example: $50 per delivered vehicle">
-<div class="hint muted">Shown to the moving company on their referrals page. Leave empty to hide it.</div></div>
+<label for="cm">Commission note</label><div><input id="cm" name="commission_note" value="${val(v, 'commission_note')}" placeholder="Private note for Ship Guy staff">
+<div class="hint muted">For Ship Guy staff only. The moving company never sees it.</div></div>
 <label for="nt">Private notes</label><textarea id="nt" name="notes" rows="3">${val(v, 'notes')}</textarea>
 <span></span><div><button>${submit}</button></div></form>`;
 }

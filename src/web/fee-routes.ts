@@ -4,7 +4,7 @@ import { Router, type Request, type Response } from 'express';
 import { audit } from '../audit.js';
 import { one, q, tx } from '../db.js';
 import { feePaidAlert } from '../alerts.js';
-import { balances, rateLabel, syncFees } from '../fees.js';
+import { balances, syncFees } from '../fees.js';
 import { InputError, optStr, required } from '../validate.js';
 import { config } from '../config.js';
 import { fmtDate, money, publicPage } from './html.js';
@@ -62,8 +62,8 @@ fees.get('/admin/fees', requireUser('admin'), async (req, res) => {
 ${crmNote(okAll)}
 <div class="kpis">${kpi({ color: 'amber', ico: 'dollar', label: 'Owed now', n: $(total), sub: `${rows.filter((r) => r.b.owed > 0).length} companies to pay` })}
 ${kpi({ color: 'green', ico: 'check', label: 'Paid this year', n: $(paidYtd), sub: 'Referral fee payments' })}</div>
-<div class="tw"><table class="stack"><tr><th>Company</th><th>Rate</th><th class="num">Unpaid shipments</th><th class="num">Owed</th><th class="num">Paid to date</th><th>Last payment</th><th>W-9</th><th></th></tr>
-${rows.map(({ p, b, w }) => html`<tr><td data-l="Company"><a href="/admin/fees/${p.id}"><b>${p.name}</b></a></td><td data-l="Rate">${p.referral_fee_cents == null ? html`<span class="muted">not set</span>` : rateLabel(p).replace(', once the customer pays', '')}</td>
+<div class="tw"><table class="stack"><tr><th>Company</th><th>Fee</th><th class="num">Unpaid shipments</th><th class="num">Owed</th><th class="num">Paid to date</th><th>Last payment</th><th>W-9</th><th></th></tr>
+${rows.map(({ p, b, w }) => html`<tr><td data-l="Company"><a href="/admin/fees/${p.id}"><b>${p.name}</b></a></td><td data-l="Fee">${p.referral_fee_cents == null ? html`<span class="muted">not set</span>` : 'Set'}</td>
 <td class="num" data-l="Unpaid">${b.owed_n}</td><td class="num" data-l="Owed"><b>${$(b.owed)}</b></td><td class="num" data-l="Paid">${$(b.paid)}</td><td data-l="Last payment">${b.last ? html`${fmtDate(b.last.paid_on)} · ${$(b.last.amount_cents)}` : html`<span class="muted">none</span>`}</td><td data-l="W-9">${w9Pill(w)}</td>
 <td><a class="btn ${b.owed > 0 ? '' : 'secondary'}" href="/admin/fees/${p.id}">${b.owed > 0 ? 'Pay' : 'Open'}</a></td></tr>`)}
 ${rows.length ? '' : html`<tr><td colspan="8" class="empty-cell">${emptyState('dollar', 'No moving companies yet', 'Approved companies show up here.')}</td></tr>`}
@@ -84,7 +84,7 @@ async function adminPartnerPage(req: Request, res: Response, id: number, error?:
     req,
     res,
     `${p.name} referral fees`,
-    html`<div class="ph"><div><p class="eyebrow"><a href="/admin/fees">Referral fees</a></p><h1>${p.name}</h1><p class="lede">${rateLabel(p)}.${p.lead_source_id ? '' : ' No CRM lead source is linked, so no fees can be tracked yet.'}</p></div>
+    html`<div class="ph"><div><p class="eyebrow"><a href="/admin/fees">Referral fees</a></p><h1>${p.name}</h1><p class="lede">${p.referral_fee_cents == null ? 'No referral fee set.' : 'Fees are recorded once each customer pays.'}${p.lead_source_id ? '' : ' No CRM lead source is linked, so no fees can be tracked yet.'}</p></div>
 <div class="row"><a class="btn secondary" href="/admin/partners/${p.id}">${icon('building', 16)}Company details</a></div></div>
 ${crmNote(ok)}
 <div class="kpis">${kpi({ color: 'amber', ico: 'dollar', label: 'Owed now', n: $(b.owed), sub: `${b.owed_n} shipment${b.owed_n === 1 ? '' : 's'}` })}
@@ -181,7 +181,7 @@ fees.get('/earnings', requireUser('partner'), async (req, res) => {
     req,
     res,
     'Earnings',
-    html`<div class="ph"><div><p class="eyebrow">${p.name}</p><h1>Earnings</h1><p class="lede">${p.referral_fee_cents == null ? 'Your referral fee is being set up. Ship Guy will confirm it with you.' : `You earn ${rateLabel(p)}.`}</p></div></div>
+    html`<div class="ph"><div><p class="eyebrow">${p.name}</p><h1>Earnings</h1><p class="lede">${p.referral_fee_cents == null ? 'Your referral fee is being set up. Ship Guy will confirm it with you.' : 'You earn a referral fee on each shipment once the customer pays Ship Guy.'}</p></div></div>
 ${crmNote(ok)}
 <div class="kpis">${kpi({ color: 'amber', ico: 'dollar', label: 'Owed to you', n: $(b.owed), sub: `${b.owed_n} shipment${b.owed_n === 1 ? '' : 's'} awaiting payment` })}
 ${kpi({ color: 'green', ico: 'check', label: 'Paid to you', n: $(b.paid), sub: b.last ? `Last paid ${fmtDate(b.last.paid_on)}` : 'No payments yet' })}
@@ -237,7 +237,7 @@ ${earned.map((f) => html`<tr><td>${when(f.earned_at)}</td><td>${f.lead_number}</
 <tr><td colspan="6"><b>Total</b></td><td class="num"><b>${money(sum(earned, 'fee_cents'))}</b></td></tr></table>` : html`<p class="muted">No fees earned this month.</p>`}
 <h3>Payments</h3>${paid.length ? html`<table><tr><th>Paid on</th><th>Method</th><th>Reference</th><th class="num">Amount</th></tr>
 ${paid.map((r) => html`<tr><td>${fmtDate(r.paid_on)}</td><td>${r.method}</td><td>${r.reference ?? ''}</td><td class="num">${money(r.amount_cents)}</td></tr>`)}</table>` : html`<p class="muted">No payments this month.</p>`}
-<p class="muted" style="margin-top:22px;font-size:12px">${rateLabel(p)}. Questions about this statement? Contact Ship Guy${config.supportPhone() ? ` at ${config.supportPhone()}` : ''}.</p></div>`,
+<p class="muted" style="margin-top:22px;font-size:12px">Questions about this statement? Contact Ship Guy${config.supportPhone() ? ` at ${config.supportPhone()}` : ''}.</p></div>`,
     ),
   );
 }

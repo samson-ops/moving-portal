@@ -66,7 +66,8 @@ export async function runAlerts(now = Date.now()) {
 
 /** Emails a company's alert recipients that a referral fee payment was sent. */
 export async function feePaidAlert(partnerId: number, amountCents: number, n: number, method: string, paidOn: string) {
-  const to = await alertRecipients(partnerId);
+  // Money emails go to the company's owner logins only, never to its staff (sales agents).
+  const to = (await q('SELECT email FROM users WHERE partner_id = $1 AND active AND email_alerts AND is_owner', [partnerId])).map((u) => u.email as string);
   const amount = `$${(amountCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   return send(to, `Ship Guy sent you ${amount} in referral fees`, layout({
     heading: `${amount} in referral fees is on its way`,
