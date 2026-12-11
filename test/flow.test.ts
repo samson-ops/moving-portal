@@ -139,7 +139,7 @@ describe('moving partner portal', () => {
     expect(r.text).not.toContain('OtherCompanyCustomer');
     expect(r.text).not.toContain('5550001111');
     expect(r.text).not.toContain('pat@example.com');
-    expect(r.text).toContain('$50 per delivered vehicle');
+    expect(r.text).not.toContain('$50 per delivered vehicle'); // the commission note is staff-only now
     expect(r.text).toContain('$1,900'); // booked value: 1,000 + 900
     const booked = await jo.get('/quotes?stage=booked');
     expect(booked.text).toContain('Customer2');
@@ -366,7 +366,8 @@ describe('moving partner portal', () => {
     const jo = await signIn('jo@twomen.test', partnerPw);
     const e = await jo.get('/earnings');
     expect(e.status).toBe(200);
-    expect(e.text).toContain('$75 per shipment, once the customer pays');
+    expect(e.text).toContain('You earn a referral fee on each shipment once the customer pays Ship Guy.');
+    expect(e.text).not.toContain('per shipment, once the customer pays');
     expect(e.text).toContain('TX-1');
     expect(e.text).not.toContain('Mark selected fees paid');
     expect((await jo.post('/admin/fees/1/pay', { paid_on: '2026-12-09', fee: String(f7.id) })).status).toBe(403);
